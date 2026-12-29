@@ -28,7 +28,12 @@ jobs:
       - run: go vet ./...
       - name: Check formatting
         shell: bash
-        run: test -z "$(gofmt -l cmd internal tools)"
+        run: |
+          unformatted="$(gofmt -l cmd internal tools)"
+          if [[ -n "$unformatted" ]]; then
+            printf 'Run gofmt on:\n%s\n' "$unformatted"
+            exit 1
+          fi
       - run: go test ./... -count=1 '-coverprofile=coverage.out'
       - if: runner.os == 'Linux'
         run: go test -race ./... -count=1

@@ -1,0 +1,2 @@
+# Keep gofmt checks consistent on Linux and Windows checkouts.
+*.go text eol=lf
