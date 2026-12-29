@@ -1,0 +1,9 @@
+package domain
+
+import "strings"
+
+var Pool1 = strings.Split("Haru Urara|Agnes Tachyon|Sakura Bakushin O|Winning Ticket|Matikanefukukitaru|King Halo|Nice Nature|Mejiro Dober|Twin Turbo|Ikuno Dictus|Tsurumaru Tsuyoshi|Biko Pegasus|Hishi Akebono|Shinko Windy|Sakura Chiyono O", "|")
+var Pool2 = strings.Split("Gold Ship|Daiwa Scarlet|Vodka|Grass Wonder|El Condor Pasa|Mayano Top Gun|Super Creek|Air Groove|Mejiro Ryan|Agnes Digital|Matikanetannhauser|Mejiro Palmer|Daitaku Helios|Mejiro Ardan|Mejiro Bright|Yukino Bijin|Inari One|Yaeno Muteki|Bamboo Memory|Nishino Flower", "|")
+var Pool3 = strings.Split("Special Week|Silence Suzuka|Tokai Teio|Maruzensky|Oguri Cap|Taiki Shuttle|Mejiro McQueen|Symboli Rudolf|Rice Shower|TM Opera O|Seiun Sky|Narita Brian|Tamamo Cross|Kitasan Black|Satono Diamond|Fine Motion|Curren Chan|Mihono Bourbon|Biwa Hayahide|Manhattan Cafe|Daiichi Ruby|Gentildonna|Orfevre|Narita Taishin|Smart Falcon|Hishi Amazon|Fuji Kiseki|Gold City|Meisho Doto|Eishin Flash|Kawakami Princess|Tosen Jordan|Admire Vega|Air Shakur|Sweep Tosho|Ines Fujin|Copano Rickey|Seeking the Pearl|Aston Machan|Yamanin Zephyr|Nakayama Festa|Wonder Acute|Zenno Rob Roy|Hokko Tarumae|Symboli Kris S|Tanino Gimlet|Mr. C.B.|Sakura Laurel|Neo Universe|Hishi Miracle|Jungle Pocket|Katsuragi Ace|Sirius Symboli|Tap Dance City|Mejiro Ramonu|Narita Top Road|Satono Crown|Cheval Grand|Vivlos|Duramente|Verxina|Rhein Kraft|Cesario|Air Messiah|Daring Tact|Dantsu Flame|Still in Love|Dream Journey|Buena Vista|Almond Eye|Chrono Genesis|Loves Only You|Gran Alegria|Sounds of Earth|Win Variation|K.S. Miracle|Calstone Light O|Transcend|Espoir City|Furioso|North Flight|Marvelous Sunday|Bubble Gum Fellow|No Reason|Royce and Royce", "|")
+
+func FallbackPool() []string { return append(append(append([]string{}, Pool3...), Pool2...), Pool1...) }

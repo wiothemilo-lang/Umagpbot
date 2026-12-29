@@ -1,0 +1,24 @@
+go version go1.27.5 windows/amd64
+goos: windows
+goarch: amd64
+pkg: github.com/wiothemilo-lang/Umagpbot/internal/render
+cpu: Intel(R) Core(TM) i5-5200U CPU @ 2.20GHz
+BenchmarkGacha10OneSSR-4                       25     93035432 ns/op     6541487 B/op     38326 allocs/op
+BenchmarkGacha10OneSSR-4                       27     77452244 ns/op     6541423 B/op     38325 allocs/op
+BenchmarkGacha10OneSSR-4                       40     61668115 ns/op     6541451 B/op     38326 allocs/op
+BenchmarkGacha10OneSSRColdPortraits-4           9    234523656 ns/op    46000167 B/op     38648 allocs/op
+BenchmarkGacha10OneSSRColdPortraits-4           9    234745067 ns/op    46000342 B/op     38648 allocs/op
+BenchmarkGacha10OneSSRColdPortraits-4           9    300732556 ns/op    46000122 B/op     38647 allocs/op
+PASS
+ok  	github.com/wiothemilo-lang/Umagpbot/internal/render	24.267s
+goos: windows
+goarch: amd64
+pkg: github.com/wiothemilo-lang/Umagpbot/internal/game
+cpu: Intel(R) Core(TM) i5-5200U CPU @ 2.20GHz
+BenchmarkSQLiteUpdate10000-4   	    1405	   1505239 ns/op	    5424 B/op	      76 allocs/op
+BenchmarkSQLiteUpdate10000-4   	    1482	   2113634 ns/op	    5411 B/op	      76 allocs/op
+BenchmarkSQLiteUpdate10000-4   	    1909	   1381845 ns/op	    5403 B/op	      76 allocs/op
+BenchmarkSQLiteUpdate10000-4   	    1772	   1150280 ns/op	    5394 B/op	      76 allocs/op
+BenchmarkSQLiteUpdate10000-4   	    1910	   1615343 ns/op	    5397 B/op	      76 allocs/op
+PASS
+ok  	github.com/wiothemilo-lang/Umagpbot/internal/game	34.792s

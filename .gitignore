@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+/data/
+/dist/
+/gacha_cache/
+*.db
+*.db-shm
+*.db-wal
+*.test
+*.exe
+coverage.out
+__pycache__/
+.venv/
+/docs/baseline-rerun*.json

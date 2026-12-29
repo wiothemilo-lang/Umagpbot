@@ -1,0 +1,113 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "pillow": "12.0.0",
+    "os": "Windows",
+    "os_release": "10",
+    "architecture": "AMD64",
+    "logical_cpu_count": 4
+  },
+  "source": {
+    "file": "bot.py",
+    "sha256": "ecef6c605841ced37f6347a451cacaec8a47ae8b83fde6d7dc146a3d047a2476",
+    "physical_lines": 3849,
+    "slash_commands": 40
+  },
+  "limitations": [
+    "Offline helper microbenchmarks, using synthetic profiles and a solid-color portrait.",
+    "Includes one untimed warmup per case; OS file cache is warm.",
+    "JSON writes use the original helper, which does not fsync; this is not a durability benchmark.",
+    "Measurements are sequential; they do not measure concurrent throughput or event-loop lag.",
+    "Excludes Discord, scraping, TLS, image downloads, Gemini and translation latency.",
+    "No Go or Rust implementation was measured; these results do not establish a language speedup."
+  ],
+  "results": [
+    {
+      "case": "json_load_update_save_10_profiles",
+      "repeats": 5,
+      "median_ms": 15.842,
+      "min_ms": 14.094,
+      "max_ms": 31.255,
+      "file_bytes": 2783
+    },
+    {
+      "case": "json_load_update_save_1000_profiles",
+      "repeats": 5,
+      "median_ms": 54.064,
+      "min_ms": 43.011,
+      "max_ms": 70.747,
+      "file_bytes": 279893
+    },
+    {
+      "case": "json_load_update_save_10000_profiles",
+      "repeats": 5,
+      "median_ms": 344.591,
+      "min_ms": 332.438,
+      "max_ms": 359.729,
+      "file_bytes": 2808893
+    },
+    {
+      "case": "deduplicate_60_texts_159_characters",
+      "repeats": 5,
+      "median_ms": 66.438,
+      "min_ms": 64.062,
+      "max_ms": 71.762
+    },
+    {
+      "case": "deduplicate_60_texts_959_characters",
+      "repeats": 5,
+      "median_ms": 35.982,
+      "min_ms": 35.547,
+      "max_ms": 37.352
+    },
+    {
+      "case": "rainbow_gradient_180x186",
+      "repeats": 5,
+      "median_ms": 65.496,
+      "min_ms": 59.657,
+      "max_ms": 69.729
+    },
+    {
+      "case": "gacha_single_1star",
+      "repeats": 5,
+      "median_ms": 56.378,
+      "min_ms": 53.129,
+      "max_ms": 135.953
+    },
+    {
+      "case": "gacha_10_all_1star",
+      "repeats": 5,
+      "median_ms": 240.684,
+      "min_ms": 234.467,
+      "max_ms": 255.783
+    },
+    {
+      "case": "gacha_10_one_3star",
+      "repeats": 5,
+      "median_ms": 369.464,
+      "min_ms": 365.821,
+      "max_ms": 392.002
+    },
+    {
+      "case": "gacha_10_all_3star_stress",
+      "repeats": 5,
+      "median_ms": 1638.484,
+      "min_ms": 1502.613,
+      "max_ms": 2392.422
+    },
+    {
+      "case": "collection_6_3star_synthetic_portraits",
+      "repeats": 5,
+      "median_ms": 572.947,
+      "min_ms": 543.011,
+      "max_ms": 641.554
+    },
+    {
+      "case": "guess_synthetic_portrait",
+      "repeats": 5,
+      "median_ms": 78.559,
+      "min_ms": 74.853,
+      "max_ms": 84.942
+    }
+  ]
+}

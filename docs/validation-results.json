@@ -1,0 +1,99 @@
+﻿{
+    "schema_version":  1,
+    "generated_at_utc":  "2026-12-29T12:21:33.2120385Z",
+    "base_commit":  "646c77ffe35e1c5ada9d524ac4eef891ca0ee4b0",
+    "environment":  {
+                        "go":  "go version go1.27.5 windows/amd64",
+                        "os":  "windows",
+                        "arch":  "amd64",
+                        "cgo_enabled":  false
+                    },
+    "checks":  {
+                   "modules":  "passed",
+                   "vet":  "passed",
+                   "unit_tests":  "passed",
+                   "package_results":  [
+                                           "\tgithub.com/wiothemilo-lang/Umagpbot/cmd/umagpbot\t\tcoverage: 0.0% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/bot\t20.969s\tcoverage: 27.3% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/config\t3.703s\tcoverage: 82.8% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/domain\t3.616s\tcoverage: 71.2% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/game\t9.862s\tcoverage: 79.9% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/news\t5.682s\tcoverage: 43.2% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/remote\t7.184s\tcoverage: 56.0% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/render\t7.121s\tcoverage: 86.8% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/store\t4.677s\tcoverage: 69.0% of statements"
+                                       ],
+                   "statement_coverage":  "total:\t\t\t\t\t\t\t\t\t(statements)\t\t42.7%",
+                   "race_detector":  "not run; requires CGO and a suitable C compiler",
+                   "compatibility":  {
+                                         "original_commands_matched":  40,
+                                         "new_commands":  30,
+                                         "checks":  [
+                                                        "names",
+                                                        "option_order",
+                                                        "option_types",
+                                                        "required_options",
+                                                        "literal_choices",
+                                                        "admin_permissions"
+                                                    ]
+                                     },
+                   "migration":  {
+                                     "integrity_check":  "ok",
+                                     "profiles_verified":  4,
+                                     "profile_fields_preserved":  true,
+                                     "seen_verified":  62,
+                                     "likes_verified":  1,
+                                     "archive_verified":  32,
+                                     "settings_preserved":  true
+                                 },
+                   "offline_check":  {
+                                         "commands":  70,
+                                         "discord_token_configured":  false,
+                                         "gemini_key_configured":  false,
+                                         "mode":  "offline validation",
+                                         "new_features":  30,
+                                         "profiles":  4,
+                                         "version":  "2.0.0-go"
+                                     },
+                   "sqlite_snapshot":  {
+                                           "integrity_check":  "ok",
+                                           "profiles_verified":  4,
+                                           "profile_fields_preserved":  true,
+                                           "seen_verified":  62,
+                                           "likes_verified":  1,
+                                           "archive_verified":  32,
+                                           "settings_preserved":  true
+                                       },
+                   "original_files_unchanged":  [
+                                                    "bot.py",
+                                                    "requirements.txt",
+                                                    "user_data.json",
+                                                    "seen_news.json"
+                                                ]
+               },
+    "artifacts":  [
+                      {
+                          "path":  "dist/umagpbot-windows-amd64.exe",
+                          "bytes":  15955968,
+                          "sha256":  "a414062d1606aad423a6e0841b68822281d11d29341e54c48de610629ca38a76",
+                          "build":  "passed",
+                          "execution":  "offline commands exercised"
+                      },
+                      {
+                          "path":  "dist/umagpbot-linux-amd64",
+                          "bytes":  15564960,
+                          "sha256":  "2163c02101aa2042bfa0366f939e656b049babcb6247452380af0ae75922b593",
+                          "build":  "passed",
+                          "execution":  "cross-build only; Linux runtime unverified"
+                      }
+                  ],
+    "limitations":  [
+                        "Discord Gateway, commands, permissions and external APIs have not been tested live; credentials and a test server are required.",
+                        "Docker/container build and execution have not been verified; Docker is unavailable in this environment.",
+                        "Linux executable is cross-built; Linux runtime and systemd deployment have not been verified.",
+                         "This report covers local validation; consult the pull request for GitHub Actions results.",
+                         "This report does not verify a server deployment.",
+                        "Offline tests and command-schema compatibility do not establish complete behavioral equivalence.",
+                        "Rendered artwork was redrawn in Go; pixel equivalence and Japanese font coverage remain unverified."
+                    ]
+}

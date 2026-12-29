@@ -1,0 +1,100 @@
+# UmaGP Bot — Go
+
+Bot Discord cộng đồng Umamusume, viết lại bằng Go với SQLite: **40 lệnh cũ +
+30 tính năng mới**, 7 nguồn tin, Gemini, ảnh Scout và mini-game.
+
+`bot.py`, `requirements.txt`, `user_data.json` và `seen_news.json` được giữ
+nguyên để đối chiếu và chuyển đổi. Bản Go nằm trong `cmd/` và `internal/`.
+
+## Chạy nhanh
+
+Yêu cầu Go 1.24 trở lên. Môi trường kiểm thử cục bộ dùng Go 1.27.5.
+
+```sh
+go build -trimpath -o dist/umagpbot ./cmd/umagpbot
+cp .env.example .env
+# Điền DISCORD_TOKEN, GEMINI_API_KEY, GUILD_ID và NEWS_CHANNEL_ID trong .env.
+./dist/umagpbot --check
+./dist/umagpbot
+```
+
+Windows:
+
+```powershell
+go build -trimpath -o dist/umagpbot.exe ./cmd/umagpbot
+Copy-Item .env.example .env
+# Chỉnh .env trước khi chạy thật.
+.\dist\umagpbot.exe --check
+.\dist\umagpbot.exe
+```
+
+`--check` kiểm tra offline cấu hình, registry và SQLite; không xác thực token,
+quyền Discord hoặc API. Chạy lần đầu với `GUILD_ID` của server thử nghiệm.
+Khi khởi động thật, bot thay toàn bộ slash command trong phạm vi đăng ký đó.
+
+## Chuyển dữ liệu từ Python
+
+Dừng bot Python trước khi chuyển. Sao lưu hai JSON và dùng một đường dẫn SQLite
+mới. Import chạy trong một transaction và từ chối database đã có dữ liệu.
+
+```sh
+./dist/umagpbot --db data/umagp.db --import-legacy .
+python tools/verify_migration.py --source . --db data/umagp.db
+./dist/umagpbot
+```
+
+Không chạy đồng thời Python và Go cho cùng bot. Hai bản có cơ chế lưu dữ liệu
+khác nhau; các giao dịch mới trên SQLite không tự cập nhật ngược về JSON.
+
+## Tính năng và vận hành
+
+- [Danh sách 30 tính năng mới và 40 lệnh cũ](docs/FEATURES.md)
+- [Cấu hình, quyền, Docker, systemd, backup và giới hạn](docs/OPERATIONS.md)
+- [Phạm vi kiểm thử và benchmark](docs/VALIDATION.md)
+- [Khảo sát Python ban đầu](REWRITE_PLAN.md)
+
+### Thiết kế
+
+- SQLite WAL, `synchronous=FULL`, transaction cho số dư, thưởng và phiếu bầu;
+  index cho bảng xếp hạng; lưu khóa interaction để chống xử lý trùng.
+- HTTP client dùng lại kết nối, timeout và giới hạn response; chặn kết nối tới
+  IP nội bộ trong các yêu cầu HTTP tải dữ liệu.
+- Giới hạn 32 interaction đang xử lý; quota AI và dựng ảnh cấu hình riêng.
+- Cache nhân vật, ảnh, thumbnail đã resize, nền và gradient có giới hạn; dùng
+  `singleflight` khi tải trùng. Từng thẻ được dựng riêng rồi ghép lên ảnh kết quả.
+- Phiên quiz, đoán ảnh, đua, Giveaway, nhắc việc và poll được lưu trong SQLite.
+- Gemini qua REST API `generateContent`, dùng chung HTTP client và giữ nguyên
+  `GEMINI_MODEL`. RSS dùng `gofeed v1`; đây là các lựa chọn triển khai so với
+  đề xuất SDK/v2 trong bản khảo sát ban đầu.
+
+### Khác biệt và giới hạn cần biết
+
+- Bố cục ảnh Scout 3–4–3 được giữ; giao diện được vẽ lại bằng Go và chưa đối
+  chiếu tương đương pixel với Pillow. Font nhúng hỗ trợ tiếng Việt; chữ Nhật
+  trong ảnh có thể thiếu glyph. Embed Discord vẫn dùng font của Discord.
+- Backup chuyển sang SQLite snapshot bằng `VACUUM INTO`. Lịch sử giao dịch,
+  nhiệm vụ và huấn luyện bắt đầu từ khi dùng bản Go.
+- Đua giữ màn hình đường đua, bước tiến ngẫu nhiên và thưởng x3; tiến trình
+  được lưu từng bước để tiếp tục khi bot khởi động lại. Thời điểm cập nhật
+  chịu ảnh hưởng của mạng và giới hạn Discord.
+- Hồ sơ, ví, bảng xếp hạng và cấu hình quản trị tiếp tục dùng chung toàn bot.
+  Nên đặt `GUILD_ID` cho một server đáng tin cậy. Góp ý và poll có kiểm tra server/kênh.
+- Dịch dự phòng gửi văn bản tới Google Translate/MyMemory khi Gemini không
+  dùng được. AI có thể trả lời sai; chưa có kiểm chứng thực tế cho mọi câu quiz.
+- Nguồn X/Facebook và website bên ngoài có thể chặn truy cập hoặc đổi cấu trúc.
+  RSS/HTML được kiểm thử bằng fixture; cần kiểm tra thêm khi chạy thật.
+- Kiểm thử cục bộ chưa bật bot Discord thật hoặc triển khai lên VPS. Cần token,
+  server thử nghiệm và thông tin máy chủ để xác minh hoạt động trực tiếp.
+
+## Kiểm thử
+
+```sh
+go mod verify
+go vet ./...
+go test ./... -count=1
+go test -race ./... -count=1  # Cần môi trường có C compiler cho race detector.
+python tools/check_compatibility.py --binary dist/umagpbot
+```
+
+CI cấu hình cho Linux/Windows và race detector trên Linux. Không cần token để
+chạy unit test. Chỉ dùng một tiến trình bot với mỗi database.
