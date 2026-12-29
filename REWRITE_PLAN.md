@@ -3,6 +3,8 @@
 > Tài liệu khảo sát trước khi triển khai. Bản Go hiện được bổ sung trong
 > `cmd/` và `internal/`; trạng thái triển khai, thay đổi và hướng dẫn mới nằm
 > trong [README](README.md) và [docs/VALIDATION.md](docs/VALIDATION.md).
+> Mã Python và script benchmark được nhắc bên dưới hiện chỉ còn trong
+> [commit lịch sử 2935113](https://github.com/wiothemilo-lang/Umagpbot/tree/2935113dddbc3d8b88059e45ed526e8adedce3e5).
 
 ## Kết luận
 
@@ -163,7 +165,7 @@ retry khi nguồn liên tục lỗi. Giữ thứ tự đăng và rate limit củ
 
 ## 3. Benchmark đã chạy
 
-Công cụ: [`tools/benchmark_baseline.py`](tools/benchmark_baseline.py).
+Công cụ lịch sử: [`tools/benchmark_baseline.py`](https://github.com/wiothemilo-lang/Umagpbot/blob/2935113dddbc3d8b88059e45ed526e8adedce3e5/tools/benchmark_baseline.py).
 Kết quả đầy đủ: [`docs/baseline.json`](docs/baseline.json).
 
 Windows x64, CPython 3.12.16, Pillow 12.0.0, 4 CPU logic. Mỗi trường hợp có
@@ -198,7 +200,7 @@ Giới hạn diễn giải:
 - Chưa đo RAM, throughput đồng thời, event-loop lag hoặc hiệu năng bản Go.
   Không dùng bảng này để tuyên bố một hệ số tăng tốc khi đổi ngôn ngữ.
 
-Chạy lại bằng tên output mới, vì công cụ từ chối ghi đè file đã tồn tại:
+Lệnh đã dùng trong bản Python lịch sử (không còn áp dụng cho cây mã Go hiện tại):
 
 ```powershell
 uv run --no-project tools/benchmark_baseline.py --output docs/baseline-rerun.json

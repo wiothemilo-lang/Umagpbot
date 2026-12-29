@@ -1,10 +1,18 @@
 # UmaGP Bot — Go
 
+[![CI](https://github.com/wiothemilo-lang/Umagpbot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wiothemilo-lang/Umagpbot/actions/workflows/ci.yml)
+[![Skylos](https://github.com/wiothemilo-lang/Umagpbot/actions/workflows/skylos.yml/badge.svg?branch=main)](https://github.com/wiothemilo-lang/Umagpbot/actions/workflows/skylos.yml)
+[![Go review](https://github.com/wiothemilo-lang/Umagpbot/actions/workflows/reviewdog.yml/badge.svg?branch=main)](https://github.com/wiothemilo-lang/Umagpbot/actions/workflows/reviewdog.yml)
+[![Go version](https://img.shields.io/github/go-mod/go-version/wiothemilo-lang/Umagpbot)](go.mod)
+[![Last commit](https://img.shields.io/github/last-commit/wiothemilo-lang/Umagpbot)](https://github.com/wiothemilo-lang/Umagpbot/commits/main)
+[![Issues](https://img.shields.io/github/issues/wiothemilo-lang/Umagpbot)](https://github.com/wiothemilo-lang/Umagpbot/issues)
+
 Bot Discord cộng đồng Umamusume, viết lại bằng Go với SQLite: **40 lệnh cũ +
 30 tính năng mới**, 7 nguồn tin, Gemini, ảnh Scout và mini-game.
 
-`bot.py`, `requirements.txt`, `user_data.json` và `seen_news.json` được giữ
-nguyên để đối chiếu và chuyển đổi. Bản Go nằm trong `cmd/` và `internal/`.
+Bot và công cụ bảo trì đều viết bằng Go, nằm trong `cmd/`, `internal/` và
+`tools/`. Hai JSON cũ được giữ nguyên để chuyển đổi. Bản Python và công cụ
+benchmark cũ vẫn có trong [lịch sử Git](https://github.com/wiothemilo-lang/Umagpbot/tree/2935113dddbc3d8b88059e45ed526e8adedce3e5).
 
 ## Chạy nhanh
 
@@ -39,7 +47,7 @@ mới. Import chạy trong một transaction và từ chối database đã có d
 
 ```sh
 ./dist/umagpbot --db data/umagp.db --import-legacy .
-python tools/verify_migration.py --source . --db data/umagp.db
+go run ./tools/verify-migration --source . --db data/umagp.db
 ./dist/umagpbot
 ```
 
@@ -51,6 +59,7 @@ khác nhau; các giao dịch mới trên SQLite không tự cập nhật ngượ
 - [Danh sách 30 tính năng mới và 40 lệnh cũ](docs/FEATURES.md)
 - [Cấu hình, quyền, Docker, systemd, backup và giới hạn](docs/OPERATIONS.md)
 - [Phạm vi kiểm thử và benchmark](docs/VALIDATION.md)
+- [Công cụ Go và reviewer miễn phí](docs/DEVELOPMENT.md)
 - [Khảo sát Python ban đầu](REWRITE_PLAN.md)
 
 ### Thiết kế
@@ -93,8 +102,10 @@ go mod verify
 go vet ./...
 go test ./... -count=1
 go test -race ./... -count=1  # Cần môi trường có C compiler cho race detector.
-python tools/check_compatibility.py --binary dist/umagpbot
+go run ./tools/check-compatibility --binary dist/umagpbot --verify-history
 ```
 
-CI cấu hình cho Linux/Windows và race detector trên Linux. Không cần token để
-chạy unit test. Chỉ dùng một tiến trình bot với mỗi database.
+CI chạy Linux/Windows và race detector trên Linux. Skylos và reviewdog tự động
+review PR miễn phí bằng phân tích tĩnh, không cần API AI hoặc tài khoản Cloud.
+Skylos dùng Python riêng trong runner; bot, công cụ Go và CI kiểm thử không cần
+Python. Không cần token để chạy unit test. Chỉ dùng một tiến trình/database.

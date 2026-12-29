@@ -64,6 +64,7 @@ bổ sung bên cạnh 40 lệnh gốc.
 `news-toggle`, `news-channel`, `news-ping`, `news-settings`, `news-sources`,
 `news-status`, `news-help`.
 
-Tên, thứ tự, kiểu và yêu cầu bắt buộc của option được đối chiếu tự động với AST
-của `bot.py` bằng `tools/check_compatibility.py`. Kiểm tra này không chứng minh
-mọi hành vi Discord tương đương; xem các khác biệt đã ghi trong README.
+Tên, thứ tự, kiểu, yêu cầu bắt buộc và choices của option được đối chiếu bằng
+`go run ./tools/check-compatibility` với hợp đồng 40 lệnh trích từ AST Python
+gốc. `--verify-history` kiểm tra SHA-256 của mã gốc trong Git. Kiểm tra này
+không chứng minh mọi hành vi Discord tương đương; xem các khác biệt trong README.

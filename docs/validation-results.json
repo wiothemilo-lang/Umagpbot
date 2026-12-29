@@ -1,7 +1,7 @@
 ﻿{
     "schema_version":  1,
-    "generated_at_utc":  "2026-12-29T12:28:41.9735980Z",
-    "base_commit":  "f317093d88fbd3dbff56eb674970f35100ba5c3d",
+    "generated_at_utc":  "2026-12-29T14:42:39.8320472Z",
+    "base_commit":  "2935113dddbc3d8b88059e45ed526e8adedce3e5",
     "environment":  {
                         "go":  "go version go1.27.5 windows/amd64",
                         "os":  "windows",
@@ -14,16 +14,19 @@
                    "unit_tests":  "passed",
                    "package_results":  [
                                            "\tgithub.com/wiothemilo-lang/Umagpbot/cmd/umagpbot\t\tcoverage: 0.0% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/bot\t8.085s\tcoverage: 27.2% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/config\t2.697s\tcoverage: 82.8% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/domain\t2.322s\tcoverage: 71.2% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/game\t4.343s\tcoverage: 79.9% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/news\t2.797s\tcoverage: 43.2% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/remote\t3.224s\tcoverage: 56.0% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/render\t5.003s\tcoverage: 86.8% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/store\t3.200s\tcoverage: 69.0% of statements"
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/bot\t5.873s\tcoverage: 27.3% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/config\t2.073s\tcoverage: 82.8% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/domain\t1.807s\tcoverage: 71.2% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/game\t3.799s\tcoverage: 79.9% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/news\t2.959s\tcoverage: 43.2% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/remote\t5.803s\tcoverage: 56.0% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/render\t12.681s\tcoverage: 86.8% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/store\t6.989s\tcoverage: 69.0% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/validation\t6.787s\tcoverage: 82.7% of statements",
+                                           "\tgithub.com/wiothemilo-lang/Umagpbot/tools/check-compatibility\t\tcoverage: 0.0% of statements",
+                                           "\tgithub.com/wiothemilo-lang/Umagpbot/tools/verify-migration\t\tcoverage: 0.0% of statements"
                                        ],
-                   "statement_coverage":  "total:\t\t\t\t\t\t\t\t\t(statements)\t\t42.6%",
+                   "statement_coverage":  "total:\t\t\t\t\t\t\t\t\t\t(statements)\t\t44.6%",
                    "race_detector":  "not run; requires CGO and a suitable C compiler",
                    "compatibility":  {
                                          "original_commands_matched":  40,
@@ -34,7 +37,8 @@
                                                         "option_types",
                                                         "required_options",
                                                         "literal_choices",
-                                                        "admin_permissions"
+                                                        "admin_permissions",
+                                                        "unique_feature_ids"
                                                     ]
                                      },
                    "migration":  {
@@ -65,24 +69,23 @@
                                            "settings_preserved":  true
                                        },
                    "original_files_unchanged":  [
-                                                    "bot.py",
-                                                    "requirements.txt",
                                                     "user_data.json",
                                                     "seen_news.json"
-                                                ]
+                                                ],
+                   "compatibility_source":  "Frozen Python AST contract; original Git blob SHA-256 verified by Go"
                },
     "artifacts":  [
                       {
                           "path":  "dist/umagpbot-windows-amd64.exe",
                           "bytes":  15955968,
-                          "sha256":  "9e87731d36e8bfc0456bdb3810957f44cecc9f6e00a1fbc1f9a69bc50b74806b",
+                          "sha256":  "7c2c00764d3792f9d05f9d38490e99d8617b136f6d5ff4e2c3b8caef77948873",
                           "build":  "passed",
                           "execution":  "offline commands exercised"
                       },
                       {
                           "path":  "dist/umagpbot-linux-amd64",
                           "bytes":  15564960,
-                          "sha256":  "4b0c333729fe07e44ec14150b4b5a0c4250434048020ddfc7e0def8a342e09eb",
+                          "sha256":  "0e7de9c32e205d256784806684af2212a82484ff8eb2129fc4937b892e008640",
                           "build":  "passed",
                           "execution":  "cross-build only; Linux runtime unverified"
                       }

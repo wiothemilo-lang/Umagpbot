@@ -1,6 +1,5 @@
 param(
     [string]$Go = 'go',
-    [string]$Python = 'python',
     [switch]$Race
 )
 
@@ -39,7 +38,7 @@ try {
     }
     & $Go build -trimpath '-ldflags=-s -w -X main.version=2.0.0-go' -o dist/umagpbot-windows-amd64.exe ./cmd/umagpbot
     Check-Exit 'Windows build'
-    $compatibilityOutput = & $Python tools/check_compatibility.py --binary dist/umagpbot-windows-amd64.exe
+    $compatibilityOutput = & $Go run ./tools/check-compatibility --binary dist/umagpbot-windows-amd64.exe --verify-history
     Check-Exit 'Command compatibility'
     $compatibilityOutput | Write-Output
     $compatibility = $compatibilityOutput | ConvertFrom-Json
@@ -48,7 +47,7 @@ try {
     $snapshot = Join-Path $temp 'snapshot.db'
     & .\dist\umagpbot-windows-amd64.exe --db $database --import-legacy $temp
     Check-Exit 'Copied JSON import'
-    $migrationOutput = & $Python tools/verify_migration.py --source $temp --db $database
+    $migrationOutput = & $Go run ./tools/verify-migration --source $temp --db $database
     Check-Exit 'Imported fields'
     $migrationOutput | Write-Output
     $migration = $migrationOutput | ConvertFrom-Json
@@ -58,14 +57,14 @@ try {
     $offlineCheck = $checkOutput | ConvertFrom-Json
     & .\dist\umagpbot-windows-amd64.exe --db $database --backup $snapshot
     Check-Exit 'Consistent snapshot'
-    $snapshotOutput = & $Python tools/verify_migration.py --source $temp --db $snapshot
+    $snapshotOutput = & $Go run ./tools/verify-migration --source $temp --db $snapshot
     Check-Exit 'Snapshot contents'
     $snapshotOutput | Write-Output
     $snapshotCheck = $snapshotOutput | ConvertFrom-Json
     $env:GOOS = 'linux'
     & $Go build -trimpath '-ldflags=-s -w -X main.version=2.0.0-go' -o dist/umagpbot-linux-amd64 ./cmd/umagpbot
     Check-Exit 'Linux cross-build'
-    git diff --exit-code -- bot.py requirements.txt user_data.json seen_news.json
+    git diff --exit-code -- user_data.json seen_news.json
     Check-Exit 'Original files unchanged'
     $hashes = Get-FileHash dist/umagpbot-windows-amd64.exe, dist/umagpbot-linux-amd64 -Algorithm SHA256
     $hashes | Format-Table -AutoSize
@@ -98,7 +97,8 @@ try {
             migration = $migration
             offline_check = $offlineCheck
             sqlite_snapshot = $snapshotCheck
-            original_files_unchanged = @('bot.py', 'requirements.txt', 'user_data.json', 'seen_news.json')
+            original_files_unchanged = @('user_data.json', 'seen_news.json')
+            compatibility_source = 'Frozen Python AST contract; original Git blob SHA-256 verified by Go'
         }
         artifacts = $artifacts
         limitations = @(

@@ -24,9 +24,12 @@ Các nhóm kiểm tra gồm:
 - RSS/HTML và ID tin tương thích, Unicode normalization và lọc trùng.
 - PNG hợp lệ và kích thước 1/10 Scout, collection, ảnh đoán; cache gradient.
 
-`tools/check_compatibility.py` đọc AST của Python và JSON registry từ binary;
-không import `bot.py`. `tools/verify_migration.py` mở SQLite read-only và so
-các trường hồ sơ, seen, likes, recent, archive và settings.
+`tools/check-compatibility` đọc JSON registry từ binary và so với hợp đồng 40
+lệnh đã trích từ AST Python gốc trong `internal/validation/legacy_commands.json`.
+Hợp đồng ghi commit và SHA-256 của nguồn; `--verify-history` xác minh byte gốc
+qua `git show`, không thực thi Python. Unit test cũng so registry Go với hợp đồng.
+`tools/verify-migration` mở SQLite read-only và so các trường hồ sơ, seen, likes,
+recent, archive và settings; số nguyên lớn được giữ chính xác bằng `json.Number`.
 
 ## Chạy lại
 
@@ -39,8 +42,8 @@ go test ./internal/game -run '^$' -bench SQLiteUpdate10000 -benchmem -count=5
 go test ./internal/render -run '^$' -bench Gacha10OneSSR -benchmem -count=5
 ```
 
-Trên Windows có thể dùng `tools/validate.ps1`, hoặc chỉ định `-Go` và `-Python`
-nếu hai chương trình chưa nằm trong PATH. Script chạy kiểm thử, build hai nền
+Trên Windows có thể dùng `tools/validate.ps1`, hoặc chỉ định `-Go` nếu Go chưa
+nằm trong PATH. Script không cần Python, chạy kiểm thử, build hai nền
 tảng, kiểm tra 40 lệnh cũ, import từ bản sao và đối chiếu cả SQLite snapshot.
 Các file dữ liệu tạm được xóa khi script kết thúc. Thêm `-Race` khi đã có C
 compiler phù hợp.
@@ -52,6 +55,9 @@ trong SQLite 10.000 hồ sơ, và dựng PNG 10 thẻ có một 3★ với ảnh
 và gradient. Cả hai dùng 10 tên nhân vật khác nhau và PNG 512 × 768 một màu,
 cùng kích thước fixture Python. Các thuật toán vẽ, nén ảnh và độ bền ghi khác
 Python; chỉ số hai bản thể hiện chi phí từng triển khai trên dữ liệu tổng hợp.
+Script đo Python đã được bỏ cùng bản bot cũ; mã đo và nguồn gốc vẫn có trong
+commit `2935113`. Các benchmark Go trong `internal/game` và `internal/render`
+là cách đo tiếp tục được duy trì. Không gán số đo Python cũ cho mã Go mới.
 
 Một lần đo ban đầu phát hiện nhiều thời gian CPU trong mask phủ toàn canvas.
 Phần dựng thẻ đã đổi sang bề mặt ảnh nhỏ, viền bo góc rồi ghép lên ảnh kết quả;

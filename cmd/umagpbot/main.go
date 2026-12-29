@@ -30,7 +30,7 @@ func main() {
 func run() error {
 	check := flag.Bool("check", false, "Validate configuration, SQLite and command registry without connecting to Discord")
 	list := flag.Bool("list-commands", false, "Print all command definitions as JSON, without opening the database")
-	legacy := flag.String("import-legacy", "", "Import bot.py JSON databases from this directory into an empty SQLite database")
+	legacy := flag.String("import-legacy", "", "Import legacy JSON databases from this directory into an empty SQLite database")
 	dbPath := flag.String("db", "", "Override DB_PATH")
 	backup := flag.String("backup", "", "Write a consistent SQLite snapshot to a new path")
 	showVersion := flag.Bool("version", false, "Print version")

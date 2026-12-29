@@ -1,8 +1,0 @@
-discord.py
-aiohttp
-feedparser
-beautifulsoup4
-deep-translator
-python-dotenv
-google-genai
-Pillow

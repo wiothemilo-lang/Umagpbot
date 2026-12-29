@@ -1,0 +1,10 @@
+[tool.skylos]
+root = true
+
+[tool.skylos.gate]
+max_critical = 0
+max_high = 0
+max_secrets = 0
+# Six existing MEDIUM findings flag math/rand in game/race/giveaway selection.
+# Keep them visible in reports, and fail when the total grows beyond six.
+max_security = 6
