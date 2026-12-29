@@ -264,6 +264,29 @@ func TestReminderDeliveryAndFailures(t *testing.T) {
 	}
 }
 
+func TestReminderRetriesAfterDeliveryContextCanceled(t *testing.T) {
+	b := testBot(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s := domain.Session{ID: "canceled-reminder", Kind: "reminder", Owner: "alice", State: "active", Expires: time.Now().Unix() - 1, Payload: store.Encode(Reminder{Text: "private text"})}
+	if err := b.Store.SaveSession(ctx, s); err != nil {
+		t.Fatal(err)
+	}
+	b.Session.Client.Transport = fakeTransport(func(r *http.Request) (*http.Response, error) {
+		cancel()
+		return nil, context.Canceled
+	})
+	b.deliverReminder(ctx, s)
+	got, err := b.Store.Session(context.Background(), s.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, err := store.Decode[Reminder](got.Payload)
+	if err != nil || got.State != "active" || payload.Attempts != 1 || got.Expires <= time.Now().Unix() {
+		t.Fatal(got.State, payload, got.Expires, err)
+	}
+}
+
 func TestStoredBirthdayScheduleIsRespected(t *testing.T) {
 	b := testBot(t)
 	ctx := context.Background()

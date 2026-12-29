@@ -17,6 +17,8 @@ Các nhóm kiểm tra gồm:
   integrity check; công cụ đối chiếu bản sao dữ liệu thật không in hồ sơ/ID.
 - Quiz/đoán ảnh chỉ một người thắng, kiểm tra người sở hữu và message/kênh,
   đổi phiếu bầu, kết thúc cuộc đua và Giveaway không trả thưởng hai lần.
+- Nhắc việc ghi trạng thái thử lại khi context gửi Discord bị hủy, tránh kẹt
+  ở trạng thái đang gửi trong lúc bot vẫn chạy.
 - HTTP giới hạn dung lượng, URL mạng nội bộ, quota AI, hủy retry, phản hồi
   model rỗng, cache `singleflight`, sinh nhật và lọc NPC.
 - RSS/HTML và ID tin tương thích, Unicode normalization và lọc trùng.

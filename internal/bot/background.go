@@ -311,7 +311,10 @@ func (b *Bot) deliverReminder(ctx context.Context, s domain.Session) {
 	if deliveryErr == nil {
 		_, deliveryErr = b.Session.ChannelMessageSendComplex(ch.ID, &discordgo.MessageSend{Content: "⏰ Nhắc việc của bạn:\n" + payload.Text, AllowedMentions: noMentions()}, discordgo.WithContext(ctx))
 	}
-	err = b.Store.Transact(ctx, "", func(t *store.Tx) error {
+	// Delivery may exhaust its context; record the result while the bot is still running.
+	persistCtx, cancel := context.WithTimeout(b.ctx, 5*time.Second)
+	defer cancel()
+	err = b.Store.Transact(persistCtx, "", func(t *store.Tx) error {
 		current, e := t.Session(s.ID)
 		if e != nil {
 			return e
