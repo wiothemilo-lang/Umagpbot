@@ -3,6 +3,7 @@
 !.env.example
 /data/
 /dist/
+/.runtime/
 /gacha_cache/
 *.db
 *.db-shm
