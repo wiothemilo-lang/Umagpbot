@@ -37,6 +37,7 @@ type Bot struct {
 	Started            time.Time
 	Ready              atomic.Bool
 	Requests, Failures atomic.Int64
+	interactionPause   interactionPause
 	ctx                context.Context
 	cancel             context.CancelFunc
 	wg                 sync.WaitGroup
@@ -45,6 +46,7 @@ type Bot struct {
 	stopping           bool
 	ready              chan struct{}
 	readyOnce          sync.Once
+	firstReply         sync.Once
 	newsMu             sync.Mutex
 	uiLocks            [64]sync.Mutex
 	work               chan struct{}
@@ -287,11 +289,15 @@ func (b *Bot) handle(_ *discordgo.Session, i *discordgo.InteractionCreate) {
 		b.Failures.Add(1)
 		message := safeMessage(err)
 		slog.Warn("interaction failed", "command", name, "error", message)
+		if errors.Is(err, errResponseUnavailable) {
+			// The webhook itself failed. A fallback would send another PATCH to it.
+			return
+		}
 		errorCtx, errorCancel := context.WithTimeout(b.ctx, 5*time.Second)
 		defer errorCancel()
 		r.Ctx = errorCtx
 		if responseType == discordgo.InteractionResponseDeferredMessageUpdate {
-			if homeErr := b.home(r, "Chưa hoàn tất: "+domain.Clip(message, 400)); homeErr != nil {
+			if homeErr := b.home(r, "Chưa hoàn tất: "+domain.Clip(message, 400)); homeErr != nil && !errors.Is(homeErr, errResponseUnavailable) {
 				fallbackCtx, fallbackCancel := context.WithTimeout(b.ctx, 5*time.Second)
 				defer fallbackCancel()
 				r.Ctx = fallbackCtx
