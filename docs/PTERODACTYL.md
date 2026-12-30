@@ -11,6 +11,8 @@ asset từ GitHub Releases qua HTTPS và kiểm tra checksum trước khi chạy
 được lưu ở `.runtime/<tag>/` và kiểm tra lại ở mỗi lần khởi động. File tải dở
 hoặc sai checksum không được chạy. Các redirect chỉ tới những host tải asset
 GitHub được cho phép; download có timeout 120 giây và giới hạn 64 MiB.
+Mỗi container chạy một launcher. Lần khởi động sau dọn file tải dở có tên do
+launcher tạo khi tiến trình cũ đã dừng, kể cả khi container tái sử dụng PID.
 
 Bản đầu hỗ trợ Linux x64. Host khác kiến trúc sẽ nhận thông báo lỗi trước khi
 tải file. Bộ nhớ Go mặc định `512MiB`, `GOMAXPROCS=2`, một worker ảnh và một

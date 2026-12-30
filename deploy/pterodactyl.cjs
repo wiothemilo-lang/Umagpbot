@@ -149,12 +149,35 @@ async function download(url, destination, expectedSHA, options = {}) {
   }
 }
 
+async function reclaimDownloads(plan) {
+  const directory = path.dirname(plan.binary);
+  const prefix = `${plan.asset.name}.`;
+  for (const entry of await fsp.readdir(directory, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.startsWith(prefix)) continue;
+    const match = entry.name.slice(prefix.length).match(/^([1-9][0-9]*)\.[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.download$/);
+    if (!match) continue;
+    const pid = Number(match[1]);
+    if (!Number.isSafeInteger(pid) || pid > 2147483647) continue;
+    // One launcher per container. Its PID can be reused after a restart.
+    if (pid !== process.pid) {
+      try {
+        process.kill(pid, 0);
+        continue;
+      } catch (error) {
+        if (error.code !== 'ESRCH') continue;
+      }
+    }
+    await fsp.rm(path.join(directory, entry.name), { force: true });
+  }
+}
+
 async function ensureBinary(plan, options = {}) {
+  await fsp.mkdir(path.dirname(plan.binary), { recursive: true, mode: 0o700 });
+  await reclaimDownloads(plan);
   if (await verifiedFile(plan.binary, plan.asset.sha256)) {
     await fsp.chmod(plan.binary, 0o700);
     return;
   }
-  await fsp.mkdir(path.dirname(plan.binary), { recursive: true, mode: 0o700 });
   const temporary = `${plan.binary}.${process.pid}.${randomUUID()}.download`;
   try {
     await download(plan.url, temporary, plan.asset.sha256, options);

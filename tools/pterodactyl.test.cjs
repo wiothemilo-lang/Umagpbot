@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { createHash } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const { EventEmitter } = require('node:events');
 const { spawnSync } = require('node:child_process');
 const { allowedDownloadURL, prepare, verifiedFile, download, ensureBinary, runChild, run } = require('../deploy/pterodactyl.cjs');
@@ -172,18 +172,53 @@ test('failed replacement cannot execute damaged cache and cleans temporary files
   assert.deepEqual(fs.readdirSync(path.dirname(plan.binary)), [plan.asset.name]);
 });
 
+test('startup reclaims abandoned downloads before retrying and when cache is valid', async (t) => {
+  const root = fixture(t);
+  const plan = prepare(root, options);
+  const directory = path.dirname(plan.binary);
+  fs.mkdirSync(directory, { recursive: true });
+  const exited = spawnSync(process.execPath, ['-e', 'process.stdout.write(String(process.pid))'], { encoding: 'utf8' });
+  assert.equal(exited.status, 0, exited.stderr);
+  const deadPID = Number(exited.stdout);
+  const preserved = [
+    'notes.download',
+    `${plan.asset.name}.${process.ppid}.${randomUUID()}.download`,
+    `${plan.asset.name}.invalid.download`,
+  ];
+  for (const name of preserved) fs.writeFileSync(path.join(directory, name), 'keep');
+  const subdirectory = `${plan.asset.name}.${deadPID}.${randomUUID()}.download`;
+  fs.mkdirSync(path.join(directory, subdirectory));
+  for (let attempt = 0; attempt < 2; attempt++) {
+    // Container restarts can reuse the launcher's PID for a previous download.
+    for (const pid of [deadPID, process.pid]) {
+      fs.writeFileSync(`${plan.binary}.${pid}.${randomUUID()}.download`, 'partial');
+    }
+    await ensureBinary(plan, {
+      fetchImpl: async () => {
+        assert.equal(attempt, 0, 'valid cache should not need a network request');
+        return new Response(payload);
+      },
+    });
+    assert.deepEqual(fs.readdirSync(directory).sort(), [...preserved, subdirectory, plan.asset.name].sort());
+    assert.deepEqual(fs.readFileSync(plan.binary), payload);
+  }
+});
+
 test('download timeout cancels a stalled request', async (t) => {
   const root = fixture(t);
+  let cancelled = false;
   await assert.rejects(download(releaseURL, path.join(root, 'binary'), fixtureSHA, {
     timeoutMs: 20,
     fetchImpl: (url, { signal }) => new Promise((resolve, reject) => {
       const keepAlive = setTimeout(() => reject(new Error('timeout did not cancel')), 2000);
       signal.addEventListener('abort', () => {
+        cancelled = true;
         clearTimeout(keepAlive);
         reject(signal.reason);
       }, { once: true });
     }),
-  }), /timeout|aborted/i);
+  }), { name: 'TimeoutError' });
+  assert.equal(cancelled, true);
   assert.equal(fs.existsSync(path.join(root, 'binary')), false);
 });
 
