@@ -39,6 +39,10 @@ Allowed mentions mặc định tắt; chỉ role được cấu hình rõ ràng 
 
 ## Triển khai bằng Docker Compose
 
+Host chỉ có egg Node.js có thể dùng `index.js` để chạy binary Go. Xem
+[hướng dẫn Meowlix/Pterodactyl](PTERODACTYL.md) cho install qua Git, chế độ
+kiểm tra mặc định và cấu hình live giới hạn trong server thử nghiệm.
+
 ```sh
 cp .env.example .env
 # Điền thông tin kết nối trong .env.

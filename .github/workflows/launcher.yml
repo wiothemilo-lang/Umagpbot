@@ -1,0 +1,52 @@
+name: Node launcher
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  launcher:
+    strategy:
+      matrix:
+        node: ['22', '25']
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --check index.js && node --test tools/pterodactyl.test.cjs
+      - if: matrix.node == '25'
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.27.5'
+      - name: Build and verify pinned Linux release
+        if: matrix.node == '25'
+        env:
+          CGO_ENABLED: '0'
+          GOOS: linux
+          GOARCH: amd64
+        shell: bash
+        run: |
+          version="$(node -p "require('./deploy/release.json').version")"
+          go build -trimpath -buildvcs=false -ldflags="-s -w -X main.version=$version" -o dist/umagpbot-linux-amd64 ./cmd/umagpbot
+          node -e "const fs=require('node:fs'); const crypto=require('node:crypto'); const expected=require('./deploy/release.json').assets['linux-x64'].sha256; const actual=crypto.createHash('sha256').update(fs.readFileSync('dist/umagpbot-linux-amd64')).digest('hex'); if(actual!==expected) throw new Error('Pinned release SHA-256 does not match the build');"
+      - name: Exercise real Linux binary through Node launcher
+        if: matrix.node == '25'
+        env:
+          UMAGP_INTEGRATION_BINARY: dist/umagpbot-linux-amd64
+        run: node --test tools/pterodactyl.test.cjs
+      - if: matrix.node == '25'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: umagpbot-pinned-linux-amd64
+          path: dist/umagpbot-linux-amd64
+          if-no-files-found: error

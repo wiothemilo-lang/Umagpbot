@@ -10,8 +10,9 @@
 Bot Discord cộng đồng Umamusume, viết lại bằng Go với SQLite: **40 lệnh cũ +
 40 tính năng mới**, 7 nguồn tin, Gemini, ảnh Scout và mini-game.
 
-Bot và công cụ bảo trì đều viết bằng Go, nằm trong `cmd/`, `internal/` và
-`tools/`. Hai JSON cũ được giữ nguyên để chuyển đổi. Bản Python và công cụ
+Bot và công cụ bảo trì viết bằng Go, nằm trong `cmd/`, `internal/` và
+`tools/`. `index.js` là launcher Node.js cho host Pterodactyl dùng binary Go
+đã build. Hai JSON cũ được giữ nguyên để chuyển đổi. Bản Python và công cụ
 benchmark cũ vẫn có trong [lịch sử Git](https://github.com/wiothemilo-lang/Umagpbot/tree/2935113dddbc3d8b88059e45ed526e8adedce3e5).
 
 ## Chạy nhanh
@@ -40,6 +41,14 @@ Copy-Item .env.example .env
 quyền Discord hoặc API. Chạy lần đầu với `GUILD_ID` của server thử nghiệm.
 Khi khởi động thật, bot thay toàn bộ slash command trong phạm vi đăng ký đó.
 
+### Host Node.js / Meowlix
+
+Chọn egg `node.js generic`, Node.js 25, repo này, branch `main` và Main file
+`index.js`. Launcher tải binary Linux x64 theo phiên bản/checksum đã ghim và
+mặc định chạy kiểm tra với database riêng, chưa đăng nhập Discord. Hướng dẫn
+clone repo, cấu hình `.env`, bật live và giữ dữ liệu ở
+[Deploy qua Git trên Pterodactyl](docs/PTERODACTYL.md).
+
 ## Chuyển dữ liệu từ Python
 
 Dừng bot Python trước khi chuyển. Sao lưu hai JSON và dùng một đường dẫn SQLite
@@ -59,6 +68,7 @@ khác nhau; các giao dịch mới trên SQLite không tự cập nhật ngượ
 - [Danh sách 40 tính năng mới và 40 lệnh cũ](docs/FEATURES.md)
 - [Bản xem trước giao diện tương tác](docs/ui-preview.html) — dữ liệu minh họa offline.
 - [Cấu hình, quyền, Docker, systemd, backup và giới hạn](docs/OPERATIONS.md)
+- [Deploy qua Git trên Meowlix / Pterodactyl](docs/PTERODACTYL.md)
 - [Phạm vi kiểm thử và benchmark](docs/VALIDATION.md)
 - [Công cụ Go và reviewer miễn phí](docs/DEVELOPMENT.md)
 - [Khảo sát Python ban đầu](REWRITE_PLAN.md)
