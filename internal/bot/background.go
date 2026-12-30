@@ -52,6 +52,7 @@ func (b *Bot) background() {
 	ticker := time.NewTicker(1500 * time.Millisecond)
 	defer ticker.Stop()
 	cleanup := time.Now()
+	lastSweep := time.Now()
 	for {
 		if b.Ready.Load() {
 			ctx, cancel := context.WithTimeout(b.ctx, 30*time.Second)
@@ -74,6 +75,10 @@ func (b *Bot) background() {
 				}
 			}
 			cancel()
+		}
+		if time.Since(lastSweep) >= time.Minute {
+			b.pruneCooldowns(time.Now())
+			lastSweep = time.Now()
 		}
 		if time.Since(cleanup) > time.Hour {
 			_, _ = b.Store.DB.ExecContext(b.ctx, "DELETE FROM sessions WHERE state NOT IN ('active','delivering') AND expires<?", time.Now().AddDate(0, 0, -7).Unix())
@@ -183,16 +188,17 @@ func (b *Bot) finishSession(ctx context.Context, id string) (s domain.Session, e
 	})
 	return
 }
-func (b *Bot) updateSessionMessage(ctx context.Context, s domain.Session) {
-	b.uiMu.Lock()
-	defer b.uiMu.Unlock()
+func (b *Bot) updateSessionMessage(ctx context.Context, s domain.Session) error {
+	lock := b.messageLock(s.Message)
+	lock.Lock()
+	defer lock.Unlock()
 	current, err := b.Store.Session(ctx, s.ID)
 	if err != nil {
-		return
+		return err
 	}
 	s = current
 	if s.Message == "" {
-		return
+		return errors.New("phiên chưa có tin nhắn")
 	}
 	var e *discordgo.MessageEmbed
 	components := []discordgo.MessageComponent{}
@@ -201,7 +207,7 @@ func (b *Bot) updateSessionMessage(ctx context.Context, s domain.Session) {
 	case "quiz", "guess":
 		q, err := store.Decode[Quiz](s.Payload)
 		if err != nil || q.Correct < 0 || q.Correct >= len(q.Options) {
-			return
+			return errors.New("dữ liệu câu hỏi không hợp lệ")
 		}
 		description := "Đáp án: **" + q.Options[q.Correct] + "**\n" + q.Explanation
 		if q.Winner != "" {
@@ -215,7 +221,7 @@ func (b *Bot) updateSessionMessage(ctx context.Context, s domain.Session) {
 	case "race":
 		race, err := store.Decode[Race](s.Payload)
 		if err != nil {
-			return
+			return err
 		}
 		track := raceTrack(race)
 		if s.State == "active" {
@@ -223,7 +229,7 @@ func (b *Bot) updateSessionMessage(ctx context.Context, s domain.Session) {
 			break
 		}
 		if race.Winner < 0 || race.Winner >= len(race.Runners) {
-			return
+			return errors.New("kết quả cuộc đua không hợp lệ")
 		}
 		var winners []string
 		for uid, n := range race.Bets {
@@ -247,7 +253,7 @@ func (b *Bot) updateSessionMessage(ctx context.Context, s domain.Session) {
 	case "giveaway":
 		g, err := store.Decode[Giveaway](s.Payload)
 		if err != nil {
-			return
+			return err
 		}
 		if s.State == "active" {
 			components = giveawayButtons(s.ID, len(g.Participants))
@@ -265,11 +271,14 @@ func (b *Bot) updateSessionMessage(ctx context.Context, s domain.Session) {
 	case "poll":
 		p, err := store.Decode[Poll](s.Payload)
 		if err != nil {
-			return
+			return err
 		}
 		e = embed(p.Question, pollSummary(p, s))
+		if s.State == "active" && time.Now().Unix() < s.Expires {
+			components = buttons("poll", s.ID, p.Options)
+		}
 	default:
-		return
+		return errors.New("phiên không có giao diện cập nhật")
 	}
 	edit := &discordgo.MessageEdit{ID: s.Message, Channel: s.Channel, Components: &components, AllowedMentions: noMentions()}
 	if e != nil {
@@ -284,7 +293,9 @@ func (b *Bot) updateSessionMessage(ctx context.Context, s domain.Session) {
 	if _, err := b.Session.ChannelMessageEditComplex(edit, discordgo.WithContext(ctx)); err != nil {
 		b.Failures.Add(1)
 		slog.Warn("cannot edit completed session message", "kind", s.Kind)
+		return err
 	}
+	return nil
 }
 func (b *Bot) deliverReminder(ctx context.Context, s domain.Session) {
 	var payload Reminder
@@ -295,6 +306,10 @@ func (b *Bot) deliverReminder(ctx context.Context, s domain.Session) {
 			return e
 		}
 		if s.State != "active" {
+			return domain.ErrDuplicate
+		}
+		// The scheduler may have fetched this row before its owner rescheduled it.
+		if s.Expires > time.Now().Unix() {
 			return domain.ErrDuplicate
 		}
 		payload, e = store.Decode[Reminder](s.Payload)

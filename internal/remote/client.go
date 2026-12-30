@@ -79,6 +79,9 @@ func (c *Client) Do(ctx context.Context, method, u string, body []byte, headers 
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, "", ctx.Err()
+		}
 		return nil, "", fmt.Errorf("không gọi được dịch vụ: %s", safeError(err))
 	}
 	defer resp.Body.Close()
@@ -87,6 +90,9 @@ func (c *Client) Do(ctx context.Context, method, u string, body []byte, headers 
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, "", ctx.Err()
+		}
 		return nil, "", errors.New("đọc phản hồi thất bại")
 	}
 	if int64(len(data)) > limit {

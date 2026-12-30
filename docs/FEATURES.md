@@ -1,7 +1,7 @@
-# 30 tính năng mới
+# 40 tính năng mới
 
 Các tính năng dưới đây được chọn cho bot cộng đồng Umamusume. Chúng dùng chung
-hồ sơ Carats hiện có; dữ liệu được lưu trong SQLite. Đây là danh sách 30 lệnh
+hồ sơ Carats hiện có; dữ liệu được lưu trong SQLite. Đây là danh sách 40 lệnh
 bổ sung bên cạnh 40 lệnh gốc.
 
 | # | Lệnh | Chức năng và giới hạn |
@@ -36,6 +36,25 @@ bổ sung bên cạnh 40 lệnh gốc.
 | 28 | `/admin-feedback` | Quản trị viên xem 20 góp ý gần nhất trong server hiện tại. |
 | 29 | `/my-data` | Xuất riêng hồ sơ, 20 giao dịch và 10 đợt Scout gần nhất ra JSON. |
 | 30 | `/bot-health` | Uptime, độ trễ Gateway, heap Go, số interaction và tình trạng xử lý. |
+| 31 | `/uma-home` | Bảng riêng tư với ví, bộ sưu tập, mục tiêu; điểm danh, làm việc và nhận thưởng ngay bằng nút. Nút chưa sẵn sàng bị vô hiệu hóa. |
+| 32 | `/uma-help` | Menu trợ giúp theo nhóm, 8 lệnh/trang; nhóm quản trị kiểm tra quyền hiện tại. |
+| 33 | `/uma-search tu_khoa` | Tìm một phần tên tiếng Anh trong pool hiện tại, kèm độ hiếm và tình trạng sở hữu. Từ khóa 1–60 ký tự. |
+| 34 | `/uma-collection-list [bo_loc]` | Danh sách 8 nhân vật/trang; lọc tất cả, 1★, 2★, 3★ hoặc yêu thích. Có điểm huấn luyện, tổng sau lọc và điều hướng. |
+| 35 | `/uma-cooldowns` | Thời điểm điểm danh, làm việc, huấn luyện tiếp theo; ngày mới lúc 00:00 UTC+7. |
+| 36 | `/uma-claim-all` | Nhận mọi thưởng nhiệm vụ đủ điều kiện trong một transaction, có từng dòng lịch sử; không trả thưởng hai lần khi bấm đồng thời. |
+| 37 | `/uma-goal [carats]` | Đặt/xem mục tiêu tiết kiệm, 0 để bỏ; tối đa 9.000.000.000.000 Carats. Lưu qua restart, không trừ hoặc khóa số dư. |
+| 38 | `/remind-edit ma [phut] [noi_dung]` | Sửa nhắc đang chờ của chính bạn; thời gian mới tính từ bây giờ, cùng giới hạn với `/remind`. Cần ít nhất một thay đổi; từ chối khi đến hạn/đang gửi. |
+| 39 | `/poll-close ma` | Người tạo hoặc quản trị viên đóng poll trước hạn trong đúng kênh/server, giữ kết quả và gỡ các nút bỏ phiếu. |
+| 40 | `/poll-retract ma` | Rút phiếu của chính bạn khỏi poll còn mở trong đúng kênh/server; có thể bỏ phiếu lại. |
+
+## Tương tác mới
+
+- Các lệnh 31–40 trả phản hồi riêng tư. Poll vẫn cập nhật kết quả công khai tại
+  tin gốc khi bỏ phiếu, đổi phiếu, rút phiếu hoặc đóng poll.
+- Bảng cá nhân, trợ giúp và danh sách được cập nhật ngay trên cùng message;
+  nút/menu có kiểm tra chủ sở hữu và hết hạn sau 15 phút. Mở lại lệnh để tiếp tục.
+- Menu và nút giữ giao diện gốc của Discord; bot không điều khiển animation,
+  font hoặc bố cục của ứng dụng Discord. Xem [quy ước thiết kế](../DESIGN.md).
 
 ## Quy tắc
 

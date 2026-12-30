@@ -281,7 +281,7 @@ func (b *Bot) announceOpen(i *discordgo.InteractionCreate, user *discordgo.User,
 		}
 		components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.TextInput{CustomID: field.id, Label: field.label, Style: style, Required: field.required, MaxLength: field.max}}})
 	}
-	_ = b.Session.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseModal, Data: &discordgo.InteractionResponseData{CustomID: "announce:" + s.ID, Title: "Soạn thông báo UmaGP", Components: components}})
+	_ = b.respond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseModal, Data: &discordgo.InteractionResponseData{CustomID: "announce:" + s.ID, Title: "Soạn thông báo UmaGP", Components: components}})
 }
 func modalValues(components []discordgo.MessageComponent) map[string]string {
 	out := map[string]string{}
@@ -313,7 +313,7 @@ func (b *Bot) announceSubmit(i *discordgo.InteractionCreate, user *discordgo.Use
 		b.immediate(i, "Form không hợp lệ.")
 		return
 	}
-	if err := b.Session.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredChannelMessageWithSource, Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral}}); err != nil {
+	if err := b.respond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredChannelMessageWithSource, Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral}}); err != nil {
 		return
 	}
 	ctx, cancel := context.WithTimeout(b.ctx, 20*time.Second)

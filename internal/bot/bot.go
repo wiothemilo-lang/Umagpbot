@@ -46,7 +46,7 @@ type Bot struct {
 	ready              chan struct{}
 	readyOnce          sync.Once
 	newsMu             sync.Mutex
-	uiMu               sync.Mutex
+	uiLocks            [64]sync.Mutex
 	work               chan struct{}
 	imageJobs          chan struct{}
 	cooldownMu         sync.Mutex
@@ -168,7 +168,7 @@ func (r *Request) Reply(content string, e *discordgo.MessageEmbed, components []
 	if components == nil {
 		components = []discordgo.MessageComponent{}
 	}
-	return r.B.Session.InteractionResponseEdit(r.I.Interaction, &discordgo.WebhookEdit{Content: &content, Embeds: &embeds, Components: &components, Files: files, AllowedMentions: noMentions()}, discordgo.WithContext(r.Ctx))
+	return r.B.editResponse(r.Ctx, r.I.Interaction, &discordgo.WebhookEdit{Content: &content, Embeds: &embeds, Components: &components, Files: files, AllowedMentions: noMentions()})
 }
 func (r *Request) Text(content string) error { _, err := r.Reply(content, nil, nil); return err }
 func (r *Request) Embed(title, description string) error {
@@ -185,7 +185,7 @@ func file(name string, data []byte) *discordgo.File {
 	return &discordgo.File{Name: name, Reader: bytes.NewReader(data)}
 }
 func (b *Bot) immediate(i *discordgo.InteractionCreate, text string) {
-	_ = b.Session.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseChannelMessageWithSource, Data: &discordgo.InteractionResponseData{Content: domain.ClipUTF16(text, 1800), Flags: discordgo.MessageFlagsEphemeral, AllowedMentions: noMentions()}})
+	_ = b.respond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseChannelMessageWithSource, Data: &discordgo.InteractionResponseData{Content: domain.ClipUTF16(text, 1800), Flags: discordgo.MessageFlagsEphemeral, AllowedMentions: noMentions()}})
 }
 func isAdmin(i *discordgo.InteractionCreate) bool {
 	return i.GuildID != "" && i.Member != nil && i.Member.Permissions&discordgo.PermissionAdministrator != 0
@@ -259,7 +259,19 @@ func (b *Bot) handle(_ *discordgo.Session, i *discordgo.InteractionCreate) {
 	if private {
 		flags = discordgo.MessageFlagsEphemeral
 	}
-	if err := b.Session.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredChannelMessageWithSource, Data: &discordgo.InteractionResponseData{Flags: flags}}); err != nil {
+	responseType := discordgo.InteractionResponseDeferredChannelMessageWithSource
+	if i.Type == discordgo.InteractionMessageComponent && strings.HasPrefix(i.MessageComponentData().CustomID, "panel:") {
+		if err := b.validatePanel(i, user.ID); err != nil {
+			b.immediate(i, err.Error())
+			return
+		}
+		responseType = discordgo.InteractionResponseDeferredMessageUpdate
+	}
+	responseData := &discordgo.InteractionResponseData{Flags: flags}
+	if responseType == discordgo.InteractionResponseDeferredMessageUpdate {
+		responseData = nil
+	}
+	if err := b.respond(i.Interaction, &discordgo.InteractionResponse{Type: responseType, Data: responseData}); err != nil {
 		return
 	}
 	ctx, cancel := context.WithTimeout(b.ctx, 90*time.Second)
@@ -278,7 +290,11 @@ func (b *Bot) handle(_ *discordgo.Session, i *discordgo.InteractionCreate) {
 		errorCtx, errorCancel := context.WithTimeout(b.ctx, 5*time.Second)
 		defer errorCancel()
 		r.Ctx = errorCtx
-		_ = r.Text("⚠️ " + domain.Clip(message, 1700))
+		if responseType == discordgo.InteractionResponseDeferredMessageUpdate {
+			_ = b.home(r, "Chưa hoàn tất: "+domain.Clip(message, 400))
+		} else {
+			_ = r.Text("⚠️ " + domain.Clip(message, 1700))
+		}
 	}
 }
 func safeMessage(err error) string {
@@ -287,6 +303,10 @@ func safeMessage(err error) string {
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return "Yêu cầu hết thời gian chờ. Kiểm tra /uma-history nếu vừa có giao dịch."
+	}
+	var rateLimit *discordgo.RateLimitError
+	if errors.As(err, &rateLimit) {
+		return "Discord đang giới hạn tốc độ. Chờ một lúc rồi kiểm tra kết quả trước khi thử lại."
 	}
 	var rest *discordgo.RESTError
 	if errors.As(err, &rest) {
@@ -332,18 +352,31 @@ func (b *Bot) limited(id, action string, period time.Duration) error {
 	if until := b.cooldown[key]; now.Before(until) {
 		return fmt.Errorf("thử lại sau %d giây", int(time.Until(until).Seconds())+1)
 	}
-	if len(b.cooldown) > 4096 {
+	if len(b.cooldown) >= 4096 {
 		for k, v := range b.cooldown {
 			if now.After(v) {
 				delete(b.cooldown, k)
 			}
 		}
-		if len(b.cooldown) > 4096 {
+		if len(b.cooldown) >= 4096 {
 			return errors.New("bot đang bận")
 		}
 	}
 	b.cooldown[key] = now.Add(period)
 	return nil
+}
+func (b *Bot) pruneCooldowns(now time.Time) {
+	b.cooldownMu.Lock()
+	defer b.cooldownMu.Unlock()
+	for key, until := range b.cooldown {
+		if !until.After(now) {
+			delete(b.cooldown, key)
+		}
+	}
+	// Reallocate empty maps so peak bucket storage can be reclaimed after a burst.
+	if len(b.cooldown) == 0 {
+		b.cooldown = make(map[string]time.Time)
+	}
 }
 func (b *Bot) stringSetting(ctx context.Context, key, fallback string) (string, error) {
 	var raw json.RawMessage

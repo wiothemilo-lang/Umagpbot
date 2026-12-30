@@ -1,0 +1,16 @@
+goos: windows
+goarch: amd64
+pkg: github.com/wiothemilo-lang/Umagpbot/internal/render
+cpu: Intel(R) Core(TM) i5-5200U CPU @ 2.20GHz
+BenchmarkGacha10OneSSR-4                	       9	 131929244 ns/op	 5675000 B/op	   38303 allocs/op
+BenchmarkGacha10OneSSR-4                	      16	  63967450 ns/op	 5675064 B/op	   38303 allocs/op
+BenchmarkGacha10OneSSR-4                	      19	  58709547 ns/op	 5675107 B/op	   38303 allocs/op
+BenchmarkGacha10OneSSR-4                	      20	  59481100 ns/op	 5675064 B/op	   38303 allocs/op
+BenchmarkGacha10OneSSR-4                	      19	  58938505 ns/op	 5675062 B/op	   38303 allocs/op
+BenchmarkGacha10OneSSRNoBufferReuse-4   	      19	  58347137 ns/op	 6541489 B/op	   38328 allocs/op
+BenchmarkGacha10OneSSRNoBufferReuse-4   	      20	  61421280 ns/op	 6541502 B/op	   38328 allocs/op
+BenchmarkGacha10OneSSRNoBufferReuse-4   	      20	  58150375 ns/op	 6541532 B/op	   38328 allocs/op
+BenchmarkGacha10OneSSRNoBufferReuse-4   	      20	  60497815 ns/op	 6541493 B/op	   38328 allocs/op
+BenchmarkGacha10OneSSRNoBufferReuse-4   	      20	  57664615 ns/op	 6541502 B/op	   38328 allocs/op
+PASS
+ok  	github.com/wiothemilo-lang/Umagpbot/internal/render	25.504s

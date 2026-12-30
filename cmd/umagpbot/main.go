@@ -82,7 +82,7 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		return json.NewEncoder(os.Stdout).Encode(map[string]any{"version": version, "commands": len(bot.Definitions()), "new_features": 30, "profiles": users, "discord_token_configured": cfg.Token != "", "gemini_key_configured": cfg.GeminiKey != "", "mode": "offline validation"})
+		return json.NewEncoder(os.Stdout).Encode(map[string]any{"version": version, "commands": len(bot.Definitions()), "new_features": bot.NewFeatureCount, "profiles": users, "discord_token_configured": cfg.Token != "", "gemini_key_configured": cfg.GeminiKey != "", "mode": "offline validation"})
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -101,14 +101,14 @@ func run() error {
 			if !healthy {
 				w.WriteHeader(http.StatusServiceUnavailable)
 			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"ready": healthy, "version": version, "commands": 70})
+			_ = json.NewEncoder(w).Encode(map[string]any{"ready": healthy, "version": version, "commands": len(bot.Definitions())})
 		}
 		mux.HandleFunc("/healthz", health)
 		mux.HandleFunc("/readyz", health)
 		server = &http.Server{Addr: cfg.HealthAddr, Handler: mux, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second}
 		go func() { serverErrors <- server.ListenAndServe() }()
 	}
-	slog.Info("UmaGP ready", "commands", 70, "new_features", 30)
+	slog.Info("UmaGP ready", "commands", len(bot.Definitions()), "new_features", bot.NewFeatureCount)
 	select {
 	case <-ctx.Done():
 	case err = <-serverErrors:

@@ -13,3 +13,4 @@ coverage.out
 __pycache__/
 .venv/
 /docs/baseline-rerun*.json
+/.taste-skill/

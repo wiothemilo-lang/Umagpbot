@@ -7,7 +7,7 @@ HTML/RSS. Không cần token và không gửi tin tới Discord.
 
 Các nhóm kiểm tra gồm:
 
-- Registry có 70 tên lệnh duy nhất, 30 mã tính năng mới, option bắt buộc đúng
+- Registry có 80 tên lệnh duy nhất, 40 mã tính năng mới, option bắt buộc đúng
   thứ tự và default permission cho quản trị viên.
 - Transaction rollback, khóa chống interaction trùng, chặn âm/vượt số dư;
   30 daily đồng thời chỉ một lần nhận; 30 Scout x10 đồng thời không chi quá số dư.
@@ -23,6 +23,20 @@ Các nhóm kiểm tra gồm:
   model rỗng, cache `singleflight`, sinh nhật và lọc NPC.
 - RSS/HTML và ID tin tương thích, Unicode normalization và lọc trùng.
 - PNG hợp lệ và kích thước 1/10 Scout, collection, ảnh đoán; cache gradient.
+- Bảng cá nhân cập nhật message gốc; kiểm tra người sở hữu, hết hạn, menu, lọc,
+  phân trang và mốc 00:00 UTC+7. 10 lệnh bổ sung đều có kiểm tra đường xử lý.
+- 30 yêu cầu nhận mọi thưởng đồng thời chỉ một transaction thành công; overflow
+  rollback cả số dư, cờ nhận thưởng và từng dòng ledger. Mục tiêu không chi tiền.
+- Sửa nhắc việc kiểm tra chủ sở hữu, trạng thái và deadline; worker không gửi
+  nhắc đã được dời lịch từ một snapshot cũ. Poll đóng/rút phiếu kiểm tra kênh,
+  server, quyền và trạng thái trước khi ghi.
+- Tái hiện bucket tăng tuyến tính trong thư viện Discord; 2.000 callback và
+  2.000 multipart edit của đường gọi mới chỉ giữ 128 bucket. Chờ mutex và chờ
+  reset rate-limit đều hủy theo context. Cooldown tối đa 4.096 mục, dọn mỗi phút.
+- Buffer PNG tái sử dụng không thay đổi byte ảnh và giữ tối đa một buffer/worker.
+- Interaction trả lỗi 429 sau đúng một HTTP request; gửi tin thông thường vẫn
+  retry khi Discord xác nhận từ chối bằng 429, tránh bỏ sót tin do đổi chính sách
+  retry chung của session.
 
 `tools/check-compatibility` đọc JSON registry từ binary và so với hợp đồng 40
 lệnh đã trích từ AST Python gốc trong `internal/validation/legacy_commands.json`.
@@ -88,3 +102,57 @@ RAM tiến trình. Không suy ra hệ số tăng tốc toàn bot từ các bench
 Script ghi kết quả thực chạy, coverage, SHA-256 của hai binary và các giới hạn
 môi trường vào [validation-results.json](validation-results.json) khi toàn bộ
 kiểm tra offline thành công.
+
+## Bổ sung ngày 30/12/2026
+
+### Bộ nhớ và hiệu năng
+
+Kiểm thử `TestLegacyInteractionBucketGrowthReproduction` gọi callback của
+discordgo v0.29 qua HTTP giả lập: 512 interaction giữ 512 bucket. Đường gọi
+mới dùng 64 shard callback và 64 shard sửa phản hồi; token không nằm trong
+khóa được giữ. `TestInteractionBucketsStayBounded` chạy 4.000 yêu cầu giả lập
+và xác nhận 128 bucket. Đây là bằng chứng cho cấu trúc bị giữ đã sửa; chưa phải
+phép đo RSS/heap toàn tiến trình dưới tải Discord thật.
+
+So sánh bật/tắt buffer PNG trên cùng mã, fixture Scout 10 thẻ nóng, 5 mẫu,
+Go 1.27.5/Windows amd64/i5-5200U: [dữ liệu thô](benchmark-polish.txt).
+
+| Cấu hình | Bytes/op điển hình | Allocations/op | Trung vị thời gian |
+| --- | ---: | ---: | ---: |
+| Tái sử dụng buffer | 5.675.064 | 38.303 | 59,481 ms |
+| Tạo buffer mỗi lần | 6.541.502 | 38.328 | 58,347 ms |
+
+Giảm khoảng **13,25% byte cấp phát/lượt**; thời gian ở lần đo này tăng khoảng
+1,9%. Không tuyên bố tăng tốc dựng ảnh. Mục tiêu của thay đổi là giảm cấp
+phát/áp lực GC với bộ nhớ giữ lại có giới hạn. Đã giảm số chân dung cần tải
+cho thẻ bộ sưu tập từ tối đa 12 xuống đúng 6 nhân vật duy nhất hiển thị; chưa
+đo độ trễ mạng thật. Index `(owner,kind,state)` hỗ trợ truy vấn giới hạn phiên.
+
+Pool PNG tách tham chiếu canvas và buffer đầu ra sau mỗi lượt để tránh giữ cả
+ảnh cuối trong cache; kiểm thử kiểm tra trực tiếp hai tham chiếu này. Các buffer
+nén nội bộ được giữ theo giới hạn worker, ảnh đầu ra không thay đổi byte.
+
+### Giao diện offline
+
+Tạo lại fixture và bản xem trước (PowerShell):
+
+```powershell
+$env:UMAGP_UI_PREVIEW = Join-Path (Get-Location) 'docs/ui-payloads.json'
+go test ./internal/bot -run TestPanelPayloadFixtures -count=1 -v
+node tools/ui-preview.mjs
+```
+
+Đã dùng Impeccable để rà soát luồng, trạng thái và hệ thống thành phần;
+Taste để kiểm tra nội dung, tương phản và độ rộng. `look.mjs` kiểm tra 1440,
+1024, 768, 390, 320 px (320 có reduced motion): sau sửa bản xem trước không
+còn finding. Đây là kết quả của trình mô phỏng offline từ payload Go;
+font, kích thước nút và bố cục thực tế vẫn do client Discord quyết định.
+Các nút bản xem trước chỉ chuyển fixture, không gọi API hoặc thay đổi số dư.
+Luồng 11 bước qua bộ sưu tập, trang cá nhân, lịch hồi lượt, trợ giúp và quay về
+bằng Enter hoàn tất 11/11 ở cả 1440 px và 390 px. Fixture trống, lỗi và thành
+công được kiểm tra riêng; không thay cho kiểm tra ứng dụng Discord thật.
+Kết quả được lưu trong [báo cáo giao diện](ui-review.json) và
+[ảnh tổng hợp](ui-review.jpg); kịch bản kiểm tra ở [ui-task.json](ui-task.json).
+
+Chưa đăng ký 80 lệnh lên bot thật, chưa gửi DM/poll thật và chưa chạy tải dài
+trên VPS. Cần token và server thử nghiệm để xác minh những phần này.

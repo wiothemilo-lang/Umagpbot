@@ -53,7 +53,7 @@ func click(b *Bot, id, uid, custom, message string) *Request {
 }
 func TestDefinitions(t *testing.T) {
 	defs := Definitions()
-	if len(defs) != 70 {
+	if len(defs) != 80 {
 		t.Fatal(len(defs))
 	}
 	features := map[int]bool{}
@@ -85,7 +85,7 @@ func TestDefinitions(t *testing.T) {
 			t.Fatal("admin registration", c.Name)
 		}
 	}
-	if len(features) != 30 {
+	if len(features) != 40 {
 		t.Fatal(len(features))
 	}
 }
@@ -255,6 +255,7 @@ func TestReminderDeliveryAndFailures(t *testing.T) {
 		return &http.Response{StatusCode: 403, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"code":50007,"message":"Cannot send messages to this user"}`))}, nil
 	})
 	for i := 0; i < 3; i++ {
+		_, _ = b.Store.DB.Exec("UPDATE sessions SET expires=? WHERE id=?", time.Now().Unix()-1, s.ID)
 		b.deliverReminder(ctx, s)
 	}
 	got, err = b.Store.Session(ctx, s.ID)

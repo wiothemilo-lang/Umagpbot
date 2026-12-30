@@ -115,7 +115,7 @@ func (b *Bot) scout(r *Request, n int) error {
 	raw, imageErr := b.Render.Gacha(r.Ctx, pulls, images)
 	e := embed(fmt.Sprintf("Kết quả Scout (%d lượt)", n), strings.Join(lines, "\n"))
 	e.Footer = &discordgo.MessageEmbedFooter{Text: fmt.Sprintf("%d Carats • %d / %d lượt trúng 3★ • sở hữu %d Uma", p.Carats, p.SSRCount, p.Pulls, len(p.Owned))}
-	components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Quay tiếp 10 lượt (1.500 💎)", Style: discordgo.DangerButton, CustomID: fmt.Sprintf("gacha:%s:%d:10", r.User.ID, time.Now().Unix()+180)}, discordgo.Button{Label: "Quay 1 lượt (150 💎)", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("gacha:%s:%d:1", r.User.ID, time.Now().Unix()+180)}}}}
+	components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Scout 10 · 1.500 Carats", Style: discordgo.PrimaryButton, Disabled: p.Carats < 1500, CustomID: fmt.Sprintf("gacha:%s:%d:10", r.User.ID, time.Now().Unix()+180)}, discordgo.Button{Label: "Scout 1 · 150 Carats", Style: discordgo.SecondaryButton, Disabled: p.Carats < 150, CustomID: fmt.Sprintf("gacha:%s:%d:1", r.User.ID, time.Now().Unix()+180)}}}}
 	if imageErr == nil {
 		e.Image = &discordgo.MessageEmbedImage{URL: "attachment://gacha_result.png"}
 		_, err = r.Reply("", e, components, file("gacha_result.png", raw))
@@ -182,9 +182,14 @@ func (b *Bot) games(r *Request, name string) error {
 			}
 			return score(c) - score(a)
 		})
-		names := append(slices.Clone(p.Favorites), owned...)
-		if len(names) > 12 {
-			names = names[:12]
+		names := make([]string, 0, 6)
+		for _, n := range append(slices.Clone(p.Favorites), owned...) {
+			if !slices.Contains(names, n) {
+				names = append(names, n)
+			}
+			if len(names) == 6 {
+				break
+			}
 		}
 		images := b.portraits(r.Ctx, names)
 		display := r.User.Username
@@ -408,5 +413,5 @@ func pollSummary(p Poll, s domain.Session) string {
 	if s.State == "active" {
 		status = "Đóng bình chọn"
 	}
-	return strings.Join(lines, "\n") + fmt.Sprintf("\n\n%s <t:%d:R> • Mã `%s`\nMột người một phiếu; bấm lựa chọn khác để đổi phiếu.", status, s.Expires, s.ID)
+	return strings.Join(lines, "\n") + fmt.Sprintf("\n\n%d người đã bình chọn · %s <t:%d:R>\nMã `%s`\nMột người một phiếu. Bấm lựa chọn khác để đổi; /poll-retract để rút phiếu.", len(p.Votes), status, s.Expires, s.ID)
 }

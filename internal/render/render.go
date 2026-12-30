@@ -30,6 +30,33 @@ type Renderer struct {
 	backgrounds   map[image.Point]*image.RGBA
 	portraits     map[portraitKey]*image.RGBA
 	portraitBytes int
+	pngBuffers    encoderBuffers
+}
+
+// PNG's compression scratch buffers are large. Reuse at most one per worker;
+// the channel bounds retained memory even after a burst of rendering jobs.
+type encoderBuffers chan *png.EncoderBuffer
+
+// png.EncoderBuffer retains its previous writer and image. Detach their large
+// backing storage after Encode while preserving the RGBA fast path.
+type encodingTarget struct{ buffer *bytes.Buffer }
+
+func (w *encodingTarget) Write(p []byte) (int, error)       { return w.buffer.Write(p) }
+func (w *encodingTarget) WriteString(s string) (int, error) { return w.buffer.WriteString(s) }
+
+func (p encoderBuffers) Get() *png.EncoderBuffer {
+	select {
+	case buffer := <-p:
+		return buffer
+	default:
+		return new(png.EncoderBuffer)
+	}
+}
+func (p encoderBuffers) Put(buffer *png.EncoderBuffer) {
+	select {
+	case p <- buffer:
+	default:
+	}
 }
 
 type portraitKey struct {
@@ -46,7 +73,7 @@ func New(workers int) (*Renderer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Renderer{font: f, slots: make(chan struct{}, workers), gradients: map[image.Point]*image.RGBA{}, backgrounds: map[image.Point]*image.RGBA{}, portraits: map[portraitKey]*image.RGBA{}}, nil
+	return &Renderer{font: f, slots: make(chan struct{}, workers), gradients: map[image.Point]*image.RGBA{}, backgrounds: map[image.Point]*image.RGBA{}, portraits: map[portraitKey]*image.RGBA{}, pngBuffers: make(encoderBuffers, workers)}, nil
 }
 func (r *Renderer) acquire(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
@@ -231,10 +258,18 @@ func (r *Renderer) card(dc *gg.Context, p domain.Pull, raw []byte, x, y float64,
 	img := dc.Image()
 	draw.Draw(parent.Image().(*image.RGBA), image.Rect(offsetX, offsetY, offsetX+w+16, offsetY+h+16), img, image.Point{}, draw.Over)
 }
-func encode(img image.Image) ([]byte, error) {
+func (r *Renderer) encode(img image.Image) ([]byte, error) {
 	var b bytes.Buffer
 	enc := png.Encoder{CompressionLevel: png.BestSpeed}
-	err := enc.Encode(&b, img)
+	if rgba, ok := img.(*image.RGBA); ok {
+		copy := *rgba
+		img = &copy
+		defer func() { copy.Pix = nil }()
+		enc.BufferPool = r.pngBuffers
+	}
+	target := &encodingTarget{buffer: &b}
+	err := enc.Encode(target, img)
+	target.buffer = nil
 	return b.Bytes(), err
 }
 func (r *Renderer) Gacha(ctx context.Context, pulls []domain.Pull, portraits map[string][]byte) ([]byte, error) {
@@ -267,7 +302,7 @@ func (r *Renderer) Gacha(ctx context.Context, pulls []domain.Pull, portraits map
 			}
 		}
 	}
-	return encode(dc.Image())
+	return r.encode(dc.Image())
 }
 func (r *Renderer) Collection(ctx context.Context, name string, p domain.Profile, poolSize int, portraits map[string][]byte) ([]byte, error) {
 	if err := r.acquire(ctx); err != nil {
@@ -302,7 +337,7 @@ func (r *Renderer) Collection(ctx context.Context, name string, p domain.Profile
 	if offset == 0 {
 		r.text(dc, "Try /uma-gacha to start your collection!", 20, 470, 365, "#73828c")
 	}
-	return encode(dc.Image())
+	return r.encode(dc.Image())
 }
 func rarity(s string) int {
 	if slices.Contains(domain.Pool1, s) {
@@ -329,7 +364,7 @@ func (r *Renderer) Guess(ctx context.Context, raw []byte, name string) (blur, cl
 	full.Clear()
 	full.DrawImage(portrait, 12, 12)
 	r.text(full, domain.Clip(name, 29), 20, 202, 420, "#2e3644")
-	clear, err = encode(full.Image())
+	clear, err = r.encode(full.Image())
 	if err != nil {
 		return
 	}
@@ -342,6 +377,6 @@ func (r *Renderer) Guess(ctx context.Context, raw []byte, name string) (blur, cl
 	full.Clear()
 	full.DrawImage(pixel, 12, 12)
 	r.text(full, "WHO IS THIS UMAMUSUME?", 18, 202, 420, "#ffe05c")
-	blur, err = encode(full.Image())
+	blur, err = r.encode(full.Image())
 	return
 }

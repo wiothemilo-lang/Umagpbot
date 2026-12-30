@@ -228,7 +228,7 @@ func (b *Bot) newsCommand(r *Request, name string) error {
 			lines = append(lines, "`/"+d.Command.Name+"` "+d.Command.Description+tag)
 		}
 		raw := []byte(strings.Join(lines, "\n"))
-		_, err := r.Reply("Danh sách đầy đủ 70 lệnh trong file đính kèm.\nTin tức: /news-search, /news-digest • Game: /daily, /uma-gacha, /uma-quiz\nTính năng mới: /uma-wallet, /uma-work, /uma-quests, /remind, /poll", nil, nil, file("umagp-commands.txt", raw))
+		_, err := r.Reply(fmt.Sprintf("%d lệnh phù hợp với quyền hiện tại trong file đính kèm.\nMở /uma-home để thao tác nhanh hoặc /uma-help để xem theo nhóm.\nTin tức: /news-search, /news-digest · Game: /daily, /uma-gacha, /uma-quiz", len(lines)), nil, nil, file("umagp-commands.txt", raw))
 		return err
 	case "news-channel":
 		id := r.String("kenh", "")

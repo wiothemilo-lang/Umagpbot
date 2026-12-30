@@ -3,6 +3,7 @@ package remote
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -29,6 +30,15 @@ func TestURLGuardAndSize(t *testing.T) {
 	c := client(func(r *http.Request) (*http.Response, error) { return response("123456", "text/plain", 200), nil })
 	if _, _, err := c.Get(context.Background(), "https://example.com/x", 5); err == nil {
 		t.Fatal("unbounded response")
+	}
+}
+
+func TestHTTPCancellationPreservesCause(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	c := client(func(r *http.Request) (*http.Response, error) { cancel(); return nil, context.Canceled })
+	_, _, err := c.Get(ctx, "https://example.com/private", 100)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatal("lost context cancellation", err)
 	}
 }
 func TestAIValidationQuotaAndCancellation(t *testing.T) {

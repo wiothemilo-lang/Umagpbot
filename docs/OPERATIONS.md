@@ -114,6 +114,15 @@ khi Go đã nhận giao dịch mới, cần xử lý riêng phần dữ liệu p
 - Nhắc việc lỗi gửi DM được thử lại tối đa 3 lần, cách nhau một phút. Crash sau
   khi Discord nhận DM và trước khi ghi kết quả có thể tạo một DM lặp sau restart.
   Bot không đưa nội dung nhắc riêng vào kênh công khai.
+- Khi sửa thời gian nhắc, worker kiểm tra lại deadline trong transaction trước
+  khi gửi; dữ liệu đã đọc trước đó không làm nhắc mới bị gửi sớm.
+- Callback và sửa phản hồi interaction dùng 64 bucket mỗi loại, không giữ URL
+  token làm khóa cache. Các token trùng shard có thể phải chờ chung giới hạn;
+  chờ này quan sát context. Wrapper interaction trả lỗi 429 để người dùng kiểm
+  tra kết quả, không tự retry bằng vòng ngủ của thư viện. Gửi tin qua kênh/DM
+  và các API thông thường giữ chính sách retry 429 của Discord session; nhắc
+  việc tiếp tục dùng lịch thử lại ở trên khi gửi thất bại. Chờ rate-limit trong
+  các lời gọi thông thường này vẫn có thể kéo dài sau khi context bị hủy.
 - Gửi Discord và commit SQLite là hai hệ thống riêng. Không có bảo đảm gửi qua
   mạng đúng một lần cho mọi tình huống. Lịch sử ví và dữ liệu phiên là nơi kiểm
   tra kết quả nếu việc sửa message thất bại.

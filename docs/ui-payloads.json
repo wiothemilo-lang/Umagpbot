@@ -1,0 +1,686 @@
+{
+  "collection": {
+    "content": "",
+    "components": [
+      {
+        "components": [
+          {
+            "custom_id": "panel:alice:1798622353:collection:0:all",
+            "placeholder": "Lọc bộ sưu tập",
+            "options": [
+              {
+                "label": "Tất cả nhân vật",
+                "value": "all",
+                "description": "",
+                "default": true
+              },
+              {
+                "label": "Nhân vật 1★",
+                "value": "1",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Nhân vật 2★",
+                "value": "2",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Nhân vật 3★",
+                "value": "3",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Nhân vật yêu thích",
+                "value": "favorite",
+                "description": "",
+                "default": false
+              }
+            ],
+            "disabled": false,
+            "type": 3
+          }
+        ],
+        "type": 1
+      },
+      {
+        "components": [
+          {
+            "label": "Trang trước",
+            "style": 2,
+            "disabled": true,
+            "custom_id": "panel:alice:1798622353:collection:0:all",
+            "type": 2
+          },
+          {
+            "label": "Trang sau",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:collection:1:all",
+            "type": 2
+          },
+          {
+            "label": "Về bảng cá nhân",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:home:0:all",
+            "type": 2
+          }
+        ],
+        "type": 1
+      }
+    ],
+    "embeds": [
+      {
+        "title": "Bộ sưu tập của bạn",
+        "description": "**2★ Agnes Digital** · 0 điểm huấn luyện\n**1★ Agnes Tachyon** · 0 điểm huấn luyện\n**2★ Air Groove** · 0 điểm huấn luyện\n**2★ Bamboo Memory** · 0 điểm huấn luyện\n**1★ Biko Pegasus** · 0 điểm huấn luyện\n**2★ Daitaku Helios** · 0 điểm huấn luyện\n**2★ Daiwa Scarlet** · 0 điểm huấn luyện\n**2★ El Condor Pasa** · 0 điểm huấn luyện",
+        "color": 6343742,
+        "footer": {
+          "text": "35 nhân vật phù hợp · 35 nhân vật sở hữu · Trang 1/5"
+        }
+      }
+    ],
+    "allowed_mentions": {
+      "parse": [],
+      "replied_user": false
+    }
+  },
+  "cooldowns": {
+    "content": "",
+    "components": [
+      {
+        "components": [
+          {
+            "label": "Về bảng cá nhân",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:home:0:all",
+            "type": 2
+          },
+          {
+            "label": "Làm mới",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:cooldowns:0:all",
+            "type": 2
+          }
+        ],
+        "type": 1
+      }
+    ],
+    "embeds": [
+      {
+        "title": "Lịch hồi lượt",
+        "description": "**Điểm danh** · \u003ct:1798650000:R\u003e\nNhận 3.000 Carats mỗi ngày.\n\n**Công việc** · Sẵn sàng\nNhận 400–800 Carats mỗi 4 giờ.\n\n**Huấn luyện** · Sẵn sàng\nMột lượt/ngày, chi phí 100 Carats; cần sở hữu nhân vật.",
+        "color": 6343742,
+        "footer": {
+          "text": "Ngày mới bắt đầu lúc 00:00 UTC+7 · Làm mới để cập nhật trạng thái"
+        }
+      }
+    ],
+    "allowed_mentions": {
+      "parse": [],
+      "replied_user": false
+    }
+  },
+  "empty": {
+    "content": "",
+    "components": [
+      {
+        "components": [
+          {
+            "custom_id": "panel:bob:1798622353:collection:0:all",
+            "placeholder": "Lọc bộ sưu tập",
+            "options": [
+              {
+                "label": "Tất cả nhân vật",
+                "value": "all",
+                "description": "",
+                "default": true
+              },
+              {
+                "label": "Nhân vật 1★",
+                "value": "1",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Nhân vật 2★",
+                "value": "2",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Nhân vật 3★",
+                "value": "3",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Nhân vật yêu thích",
+                "value": "favorite",
+                "description": "",
+                "default": false
+              }
+            ],
+            "disabled": false,
+            "type": 3
+          }
+        ],
+        "type": 1
+      },
+      {
+        "components": [
+          {
+            "label": "Trang trước",
+            "style": 2,
+            "disabled": true,
+            "custom_id": "panel:bob:1798622353:collection:0:all",
+            "type": 2
+          },
+          {
+            "label": "Trang sau",
+            "style": 2,
+            "disabled": true,
+            "custom_id": "panel:bob:1798622353:collection:1:all",
+            "type": 2
+          },
+          {
+            "label": "Về bảng cá nhân",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:bob:1798622353:home:0:all",
+            "type": 2
+          }
+        ],
+        "type": 1
+      }
+    ],
+    "embeds": [
+      {
+        "title": "Bộ sưu tập của bạn",
+        "description": "Chưa có nhân vật trong nhóm này. Đổi bộ lọc hoặc dùng /uma-gacha để Scout.",
+        "color": 6343742,
+        "footer": {
+          "text": "0 nhân vật phù hợp · 0 nhân vật sở hữu · Trang 1/1"
+        }
+      }
+    ],
+    "allowed_mentions": {
+      "parse": [],
+      "replied_user": false
+    }
+  },
+  "error": {
+    "content": "",
+    "components": [
+      {
+        "components": [
+          {
+            "label": "Điểm danh +3.000",
+            "style": 3,
+            "disabled": true,
+            "custom_id": "panel:alice:1798622353:daily:0:all",
+            "type": 2
+          },
+          {
+            "label": "Làm việc",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:work:0:all",
+            "type": 2
+          },
+          {
+            "label": "Nhận mọi thưởng",
+            "style": 1,
+            "disabled": true,
+            "custom_id": "panel:alice:1798622353:claim:0:all",
+            "type": 2
+          }
+        ],
+        "type": 1
+      },
+      {
+        "components": [
+          {
+            "label": "Bộ sưu tập",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:collection:0:all",
+            "type": 2
+          },
+          {
+            "label": "Lịch hồi lượt",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:cooldowns:0:all",
+            "type": 2
+          },
+          {
+            "label": "Trợ giúp",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:help:0:start",
+            "type": 2
+          },
+          {
+            "label": "Làm mới",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:home:0:all",
+            "type": 2
+          }
+        ],
+        "type": 1
+      }
+    ],
+    "embeds": [
+      {
+        "title": "Trạm huấn luyện của bạn",
+        "description": "Chưa hoàn tất: Discord đang giới hạn tốc độ. Chờ một lúc rồi thử lại.",
+        "color": 6343742,
+        "footer": {
+          "text": "Chỉ bạn thấy bảng này · Lịch ngày theo UTC+7 · Nút dùng trong 15 phút"
+        },
+        "fields": [
+          {
+            "name": "Ví Carats",
+            "value": "**18.450** Carats\n123 lượt Scout có thể dùng",
+            "inline": true
+          },
+          {
+            "name": "Bộ sưu tập",
+            "value": "**35** nhân vật\nHuấn luyện viên Tracen",
+            "inline": true
+          },
+          {
+            "name": "Hôm nay",
+            "value": "Điểm danh: \u003ct:1798650000:R\u003e\nCông việc: Sẵn sàng\nThưởng chờ nhận: 0 nhiệm vụ · 0 Carats"
+          },
+          {
+            "name": "Mục tiêu tiết kiệm",
+            "value": "18.450 / 30.000 Carats · 62%\nCòn thiếu 11.550 Carats. Mục tiêu chỉ để theo dõi, số dư vẫn dùng được."
+          }
+        ]
+      }
+    ],
+    "allowed_mentions": {
+      "parse": [],
+      "replied_user": false
+    }
+  },
+  "help": {
+    "content": "",
+    "components": [
+      {
+        "components": [
+          {
+            "custom_id": "panel:alice:1798622353:help:0:start",
+            "placeholder": "Chọn nhóm lệnh",
+            "options": [
+              {
+                "label": "Bắt đầu",
+                "value": "start",
+                "description": "",
+                "default": true
+              },
+              {
+                "label": "Hồ sơ và trò chơi",
+                "value": "play",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Tra cứu nhân vật",
+                "value": "lookup",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Tiện ích cộng đồng",
+                "value": "community",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Tin tức",
+                "value": "news",
+                "description": "",
+                "default": false
+              }
+            ],
+            "disabled": false,
+            "type": 3
+          }
+        ],
+        "type": 1
+      },
+      {
+        "components": [
+          {
+            "label": "Trang trước",
+            "style": 2,
+            "disabled": true,
+            "custom_id": "panel:alice:1798622353:help:0:start",
+            "type": 2
+          },
+          {
+            "label": "Trang sau",
+            "style": 2,
+            "disabled": true,
+            "custom_id": "panel:alice:1798622353:help:1:start",
+            "type": 2
+          },
+          {
+            "label": "Về bảng cá nhân",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:home:0:all",
+            "type": 2
+          }
+        ],
+        "type": 1
+      }
+    ],
+    "embeds": [
+      {
+        "title": "Trợ giúp UmaGP",
+        "description": "**/uma-home** · Điểm danh, làm việc và nhận thưởng trong một bảng.\n\n**/uma-gacha** · Scout 1 hoặc 10 lượt, giá 150 Carats/lượt.\n\n**/uma-collection-list** · Duyệt nhân vật theo độ hiếm.\n\n**/uma-goal** · Theo dõi mục tiêu tiết kiệm.\n\n\nChọn nhóm bên dưới để xem lệnh và mô tả. Các thao tác chi Carats luôn hiển thị giá.",
+        "color": 6343742,
+        "footer": {
+          "text": "Trang 1/1 · Lệnh quản trị chỉ hiện với quản trị viên"
+        }
+      }
+    ],
+    "allowed_mentions": {
+      "parse": [],
+      "replied_user": false
+    }
+  },
+  "help-play": {
+    "content": "",
+    "components": [
+      {
+        "components": [
+          {
+            "custom_id": "panel:alice:1798622353:help:0:play",
+            "placeholder": "Chọn nhóm lệnh",
+            "options": [
+              {
+                "label": "Bắt đầu",
+                "value": "start",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Hồ sơ và trò chơi",
+                "value": "play",
+                "description": "",
+                "default": true
+              },
+              {
+                "label": "Tra cứu nhân vật",
+                "value": "lookup",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Tiện ích cộng đồng",
+                "value": "community",
+                "description": "",
+                "default": false
+              },
+              {
+                "label": "Tin tức",
+                "value": "news",
+                "description": "",
+                "default": false
+              }
+            ],
+            "disabled": false,
+            "type": 3
+          }
+        ],
+        "type": 1
+      },
+      {
+        "components": [
+          {
+            "label": "Trang trước",
+            "style": 2,
+            "disabled": true,
+            "custom_id": "panel:alice:1798622353:help:0:play",
+            "type": 2
+          },
+          {
+            "label": "Trang sau",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:help:1:play",
+            "type": 2
+          },
+          {
+            "label": "Về bảng cá nhân",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:home:0:all",
+            "type": 2
+          }
+        ],
+        "type": 1
+      }
+    ],
+    "embeds": [
+      {
+        "title": "Trợ giúp UmaGP",
+        "description": "**/daily** · Điểm danh nhận 3.000 Carats mỗi ngày\n\n**/uma-gacha** · Scout 1 hoặc 10 lượt kèm ảnh kết quả\n\n**/uma-collection** · Thẻ hồ sơ và bộ sưu tập nhân vật\n\n**/uma-race** · Mở đua ngựa đặt cược Carats, thắng nhận x3\n\n**/uma-guess** · Đoán nhân vật qua ảnh, đúng đầu tiên +200 Carats\n\n**/uma-quiz** · Trắc nghiệm Umamusume, đúng +100 Carats\n\n**/uma-rank** · Bảng xếp hạng Quiz và nhân vật 3★\n\n**/uma-wallet** · Xem số dư Carats của bạn hoặc thành viên",
+        "color": 6343742,
+        "footer": {
+          "text": "Trang 1/5 · Lệnh quản trị chỉ hiện với quản trị viên"
+        }
+      }
+    ],
+    "allowed_mentions": {
+      "parse": [],
+      "replied_user": false
+    }
+  },
+  "home": {
+    "content": "",
+    "components": [
+      {
+        "components": [
+          {
+            "label": "Điểm danh +3.000",
+            "style": 3,
+            "disabled": true,
+            "custom_id": "panel:alice:1798622353:daily:0:all",
+            "type": 2
+          },
+          {
+            "label": "Làm việc",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:work:0:all",
+            "type": 2
+          },
+          {
+            "label": "Nhận mọi thưởng",
+            "style": 1,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:claim:0:all",
+            "type": 2
+          }
+        ],
+        "type": 1
+      },
+      {
+        "components": [
+          {
+            "label": "Bộ sưu tập",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:collection:0:all",
+            "type": 2
+          },
+          {
+            "label": "Lịch hồi lượt",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:cooldowns:0:all",
+            "type": 2
+          },
+          {
+            "label": "Trợ giúp",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:help:0:start",
+            "type": 2
+          },
+          {
+            "label": "Làm mới",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:home:0:all",
+            "type": 2
+          }
+        ],
+        "type": 1
+      }
+    ],
+    "embeds": [
+      {
+        "title": "Trạm huấn luyện của bạn",
+        "description": "Điểm danh, làm việc và nhận thưởng ngay tại đây.",
+        "color": 6343742,
+        "footer": {
+          "text": "Chỉ bạn thấy bảng này · Lịch ngày theo UTC+7 · Nút dùng trong 15 phút"
+        },
+        "fields": [
+          {
+            "name": "Ví Carats",
+            "value": "**18.250** Carats\n121 lượt Scout có thể dùng",
+            "inline": true
+          },
+          {
+            "name": "Bộ sưu tập",
+            "value": "**35** nhân vật\nHuấn luyện viên Tracen",
+            "inline": true
+          },
+          {
+            "name": "Hôm nay",
+            "value": "Điểm danh: \u003ct:1798650000:R\u003e\nCông việc: Sẵn sàng\nThưởng chờ nhận: 1 nhiệm vụ · 200 Carats"
+          },
+          {
+            "name": "Mục tiêu tiết kiệm",
+            "value": "18.250 / 30.000 Carats · 61%\nCòn thiếu 11.750 Carats. Mục tiêu chỉ để theo dõi, số dư vẫn dùng được."
+          }
+        ]
+      }
+    ],
+    "allowed_mentions": {
+      "parse": [],
+      "replied_user": false
+    }
+  },
+  "success": {
+    "content": "",
+    "components": [
+      {
+        "components": [
+          {
+            "label": "Điểm danh +3.000",
+            "style": 3,
+            "disabled": true,
+            "custom_id": "panel:alice:1798622353:daily:0:all",
+            "type": 2
+          },
+          {
+            "label": "Làm việc",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:work:0:all",
+            "type": 2
+          },
+          {
+            "label": "Nhận mọi thưởng",
+            "style": 1,
+            "disabled": true,
+            "custom_id": "panel:alice:1798622353:claim:0:all",
+            "type": 2
+          }
+        ],
+        "type": 1
+      },
+      {
+        "components": [
+          {
+            "label": "Bộ sưu tập",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:collection:0:all",
+            "type": 2
+          },
+          {
+            "label": "Lịch hồi lượt",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:cooldowns:0:all",
+            "type": 2
+          },
+          {
+            "label": "Trợ giúp",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:help:0:start",
+            "type": 2
+          },
+          {
+            "label": "Làm mới",
+            "style": 2,
+            "disabled": false,
+            "custom_id": "panel:alice:1798622353:home:0:all",
+            "type": 2
+          }
+        ],
+        "type": 1
+      }
+    ],
+    "embeds": [
+      {
+        "title": "Trạm huấn luyện của bạn",
+        "description": "Đã nhận thưởng nhiệm vụ: +200 Carats.",
+        "color": 6343742,
+        "footer": {
+          "text": "Chỉ bạn thấy bảng này · Lịch ngày theo UTC+7 · Nút dùng trong 15 phút"
+        },
+        "fields": [
+          {
+            "name": "Ví Carats",
+            "value": "**18.450** Carats\n123 lượt Scout có thể dùng",
+            "inline": true
+          },
+          {
+            "name": "Bộ sưu tập",
+            "value": "**35** nhân vật\nHuấn luyện viên Tracen",
+            "inline": true
+          },
+          {
+            "name": "Hôm nay",
+            "value": "Điểm danh: \u003ct:1798650000:R\u003e\nCông việc: Sẵn sàng\nThưởng chờ nhận: 0 nhiệm vụ · 0 Carats"
+          },
+          {
+            "name": "Mục tiêu tiết kiệm",
+            "value": "18.450 / 30.000 Carats · 62%\nCòn thiếu 11.550 Carats. Mục tiêu chỉ để theo dõi, số dư vẫn dùng được."
+          }
+        ]
+      }
+    ],
+    "allowed_mentions": {
+      "parse": [],
+      "replied_user": false
+    }
+  }
+}

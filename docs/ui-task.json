@@ -1,0 +1,13 @@
+[
+  ["tap", "#desktop [data-action='collection']"],
+  ["see", "#desktop h2", "Bộ sưu tập của bạn"],
+  ["tap", "#desktop [data-action='home']"],
+  ["see", "#desktop h2", "Trạm huấn luyện của bạn"],
+  ["tap", "#desktop [data-action='cooldowns']"],
+  ["see", "#desktop h2", "Lịch hồi lượt"],
+  ["tap", "#desktop [data-action='home']"],
+  ["tap", "#desktop [data-action='help']"],
+  ["see", "#desktop h2", "Trợ giúp UmaGP"],
+  ["key", "Enter"],
+  ["see", "#desktop h2", "Trạm huấn luyện của bạn"]
+]

@@ -82,8 +82,8 @@ func CheckCommands(raw []byte) (CompatibilityResult, error) {
 	if err = json.Unmarshal(raw, &registry); err != nil {
 		return result, errors.New("invalid command registry JSON")
 	}
-	if len(registry) != 70 {
-		return result, fmt.Errorf("expected 70 commands, got %d", len(registry))
+	if len(registry) != 80 {
+		return result, fmt.Errorf("expected 80 commands, got %d", len(registry))
 	}
 	current := make(map[string]Definition, len(registry))
 	features := map[int]bool{}
@@ -96,8 +96,8 @@ func CheckCommands(raw []byte) (CompatibilityResult, error) {
 		}
 		current[d.Command.Name] = d
 		if d.Feature != 0 {
-			if d.Feature < 1 || d.Feature > 30 || features[d.Feature] {
-				return result, errors.New("feature IDs must be unique in 1..30")
+			if d.Feature < 1 || d.Feature > 40 || features[d.Feature] {
+				return result, errors.New("feature IDs must be unique in 1..40")
 			}
 			features[d.Feature] = true
 		}
@@ -105,8 +105,8 @@ func CheckCommands(raw []byte) (CompatibilityResult, error) {
 			return result, fmt.Errorf("administrator permission differs: %s", d.Command.Name)
 		}
 	}
-	if len(features) != 30 {
-		return result, errors.New("expected 30 new feature IDs")
+	if len(features) != 40 {
+		return result, errors.New("expected 40 new feature IDs")
 	}
 	for name, expected := range c.Commands {
 		d, exists := current[name]
@@ -135,5 +135,5 @@ func CheckCommands(raw []byte) (CompatibilityResult, error) {
 			}
 		}
 	}
-	return CompatibilityResult{40, 30, []string{"names", "option_order", "option_types", "required_options", "literal_choices", "admin_permissions", "unique_feature_ids"}}, nil
+	return CompatibilityResult{40, 40, []string{"names", "option_order", "option_types", "required_options", "literal_choices", "admin_permissions", "unique_feature_ids"}}, nil
 }

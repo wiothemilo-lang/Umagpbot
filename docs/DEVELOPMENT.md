@@ -22,7 +22,7 @@ Chỉ đối chiếu database/snapshot vừa import, trước khi bot ghi giao d
 Hợp đồng JSON được trích một lần bằng AST từ 40 lệnh Python ở commit
 `646c77f`, trước khi bỏ mã Python. Nó lưu tên/thứ tự/kiểu/required của option,
 literal choices, cờ admin và SHA-256 của Git blob nguồn. Test kiểm tra cả
-70 lệnh và 30 feature ID; không phân tích cú pháp Python trong Go.
+80 lệnh và 40 feature ID; không phân tích cú pháp Python trong Go.
 `--verify-history` cần lịch sử Git đầy đủ; CI checkout `fetch-depth: 0`.
 
 Kết quả benchmark Python trong `docs/baseline.json` là hồ sơ lịch sử. Script

@@ -1,7 +1,7 @@
 ﻿{
     "schema_version":  1,
-    "generated_at_utc":  "2026-12-29T14:42:39.8320472Z",
-    "base_commit":  "2935113dddbc3d8b88059e45ed526e8adedce3e5",
+    "generated_at_utc":  "2026-12-30T09:24:30.0852621Z",
+    "base_commit":  "6ea153da4e404738cbacf87bb991d732a062c1a5",
     "environment":  {
                         "go":  "go version go1.27.5 windows/amd64",
                         "os":  "windows",
@@ -14,23 +14,23 @@
                    "unit_tests":  "passed",
                    "package_results":  [
                                            "\tgithub.com/wiothemilo-lang/Umagpbot/cmd/umagpbot\t\tcoverage: 0.0% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/bot\t5.873s\tcoverage: 27.3% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/config\t2.073s\tcoverage: 82.8% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/domain\t1.807s\tcoverage: 71.2% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/game\t3.799s\tcoverage: 79.9% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/news\t2.959s\tcoverage: 43.2% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/remote\t5.803s\tcoverage: 56.0% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/render\t12.681s\tcoverage: 86.8% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/store\t6.989s\tcoverage: 69.0% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/validation\t6.787s\tcoverage: 82.7% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/bot\t4.609s\tcoverage: 40.4% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/config\t1.810s\tcoverage: 82.8% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/domain\t1.583s\tcoverage: 71.2% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/game\t2.806s\tcoverage: 81.4% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/news\t2.430s\tcoverage: 43.2% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/remote\t2.995s\tcoverage: 55.9% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/render\t5.762s\tcoverage: 87.6% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/store\t2.908s\tcoverage: 69.0% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/validation\t3.680s\tcoverage: 82.7% of statements",
                                            "\tgithub.com/wiothemilo-lang/Umagpbot/tools/check-compatibility\t\tcoverage: 0.0% of statements",
                                            "\tgithub.com/wiothemilo-lang/Umagpbot/tools/verify-migration\t\tcoverage: 0.0% of statements"
                                        ],
-                   "statement_coverage":  "total:\t\t\t\t\t\t\t\t\t\t(statements)\t\t44.6%",
-                   "race_detector":  "not run; requires CGO and a suitable C compiler",
+                   "statement_coverage":  "total:\t\t\t\t\t\t\t\t\t\t(statements)\t\t50.7%",
+                   "race_detector":  "passed",
                    "compatibility":  {
                                          "original_commands_matched":  40,
-                                         "new_commands":  30,
+                                         "new_commands":  40,
                                          "checks":  [
                                                         "names",
                                                         "option_order",
@@ -51,11 +51,11 @@
                                      "settings_preserved":  true
                                  },
                    "offline_check":  {
-                                         "commands":  70,
+                                         "commands":  80,
                                          "discord_token_configured":  false,
                                          "gemini_key_configured":  false,
                                          "mode":  "offline validation",
-                                         "new_features":  30,
+                                         "new_features":  40,
                                          "profiles":  4,
                                          "version":  "2.0.0-go"
                                      },
@@ -77,15 +77,15 @@
     "artifacts":  [
                       {
                           "path":  "dist/umagpbot-windows-amd64.exe",
-                          "bytes":  15955968,
-                          "sha256":  "7c2c00764d3792f9d05f9d38490e99d8617b136f6d5ff4e2c3b8caef77948873",
+                          "bytes":  16043520,
+                          "sha256":  "a89bc2fe97f01e89142b703b80446db6e6033326888599fb7f39f6e614f71e86",
                           "build":  "passed",
                           "execution":  "offline commands exercised"
                       },
                       {
                           "path":  "dist/umagpbot-linux-amd64",
-                          "bytes":  15564960,
-                          "sha256":  "0e7de9c32e205d256784806684af2212a82484ff8eb2129fc4937b892e008640",
+                          "bytes":  15655072,
+                          "sha256":  "8e559632e112f596c54480ae3fa44954deebfa6f0979b0ab0b05c5d3fb704491",
                           "build":  "passed",
                           "execution":  "cross-build only; Linux runtime unverified"
                       }

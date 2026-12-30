@@ -47,26 +47,27 @@ type Bookmark struct {
 }
 
 type Profile struct {
-	Carats     int64           `json:"carats"`
-	Pulls      int             `json:"pulls"`
-	SSRCount   int             `json:"ssr_count"`
-	LastDaily  string          `json:"last_daily"`
-	QuizScore  int             `json:"quiz_score"`
-	QuizPlayed int             `json:"quiz_played"`
-	Bookmarks  []Bookmark      `json:"bookmarks"`
-	Owned      []string        `json:"owned_chars"`
-	Streak     int             `json:"streak"`
-	BestStreak int             `json:"best_streak"`
-	Favorites  []string        `json:"favorites"`
-	Wishlist   []string        `json:"wishlist"`
-	Inventory  []string        `json:"inventory"`
-	Title      string          `json:"title"`
-	LastWork   int64           `json:"last_work"`
-	LastTrain  string          `json:"last_train"`
-	Training   map[string]int  `json:"training"`
-	QuestDate  string          `json:"quest_date"`
-	Quest      map[string]int  `json:"quest_progress"`
-	Claimed    map[string]bool `json:"quest_claimed"`
+	Carats      int64           `json:"carats"`
+	Pulls       int             `json:"pulls"`
+	SSRCount    int             `json:"ssr_count"`
+	LastDaily   string          `json:"last_daily"`
+	QuizScore   int             `json:"quiz_score"`
+	QuizPlayed  int             `json:"quiz_played"`
+	Bookmarks   []Bookmark      `json:"bookmarks"`
+	Owned       []string        `json:"owned_chars"`
+	Streak      int             `json:"streak"`
+	BestStreak  int             `json:"best_streak"`
+	Favorites   []string        `json:"favorites"`
+	Wishlist    []string        `json:"wishlist"`
+	Inventory   []string        `json:"inventory"`
+	Title       string          `json:"title"`
+	LastWork    int64           `json:"last_work"`
+	LastTrain   string          `json:"last_train"`
+	Training    map[string]int  `json:"training"`
+	QuestDate   string          `json:"quest_date"`
+	Quest       map[string]int  `json:"quest_progress"`
+	Claimed     map[string]bool `json:"quest_claimed"`
+	SavingsGoal int64           `json:"savings_goal,omitempty"`
 }
 
 func NewProfile() Profile { p := Profile{Carats: 15000}; p.Init(); return p }

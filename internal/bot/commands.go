@@ -2,6 +2,8 @@ package bot
 
 import "github.com/bwmarrin/discordgo"
 
+const NewFeatureCount = 40
+
 type Definition struct {
 	Command        *discordgo.ApplicationCommand
 	Admin, Private bool
@@ -126,5 +128,15 @@ func Definitions() []Definition {
 	add("admin-feedback", "Xem 20 góp ý gần nhất của server này", true, true, 28)
 	add("my-data", "Xuất hồ sơ và lịch sử riêng của bạn ra JSON", false, true, 29)
 	add("bot-health", "Độ trễ Gateway, uptime và tình trạng xử lý", false, true, 30)
+	add("uma-home", "Mở bảng cá nhân với điểm danh, công việc và thưởng", false, true, 31)
+	add("uma-help", "Tìm lệnh theo nhóm bằng menu trợ giúp", false, true, 32)
+	add("uma-search", "Tìm tên nhân vật trong pool hiện tại", false, true, 33, text("tu_khoa", "Một phần tên nhân vật, tối đa 60 ký tự", true))
+	add("uma-collection-list", "Duyệt bộ sưu tập theo độ hiếm hoặc nhân vật yêu thích", false, true, 34, choices(text("bo_loc", "Nhóm nhân vật", false), "all", "1", "2", "3", "favorite"))
+	add("uma-cooldowns", "Xem lịch điểm danh, công việc và huấn luyện", false, true, 35)
+	add("uma-claim-all", "Nhận mọi thưởng nhiệm vụ đã hoàn thành trong ngày", false, true, 36)
+	add("uma-goal", "Đặt hoặc xem mục tiêu tiết kiệm Carats", false, true, 37, number("carats", "Mục tiêu; 0 để bỏ, bỏ trống để xem", false))
+	add("remind-edit", "Đổi thời gian hoặc nội dung nhắc việc đang chờ", false, true, 38, text("ma", "Mã trong /reminders", true), number("phut", "Nhắc sau 1–43.200 phút kể từ bây giờ", false), text("noi_dung", "Nội dung mới, tối đa 500 ký tự", false))
+	add("poll-close", "Đóng sớm poll của bạn hoặc poll do bạn quản trị", false, true, 39, text("ma", "Mã poll trong kênh hiện tại", true))
+	add("poll-retract", "Rút phiếu của bạn khỏi poll đang mở", false, true, 40, text("ma", "Mã poll trong kênh hiện tại", true))
 	return defs
 }

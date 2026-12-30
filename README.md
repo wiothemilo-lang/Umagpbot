@@ -8,7 +8,7 @@
 [![Issues](https://img.shields.io/github/issues/wiothemilo-lang/Umagpbot)](https://github.com/wiothemilo-lang/Umagpbot/issues)
 
 Bot Discord cộng đồng Umamusume, viết lại bằng Go với SQLite: **40 lệnh cũ +
-30 tính năng mới**, 7 nguồn tin, Gemini, ảnh Scout và mini-game.
+40 tính năng mới**, 7 nguồn tin, Gemini, ảnh Scout và mini-game.
 
 Bot và công cụ bảo trì đều viết bằng Go, nằm trong `cmd/`, `internal/` và
 `tools/`. Hai JSON cũ được giữ nguyên để chuyển đổi. Bản Python và công cụ
@@ -56,7 +56,8 @@ khác nhau; các giao dịch mới trên SQLite không tự cập nhật ngượ
 
 ## Tính năng và vận hành
 
-- [Danh sách 30 tính năng mới và 40 lệnh cũ](docs/FEATURES.md)
+- [Danh sách 40 tính năng mới và 40 lệnh cũ](docs/FEATURES.md)
+- [Bản xem trước giao diện tương tác](docs/ui-preview.html) — dữ liệu minh họa offline.
 - [Cấu hình, quyền, Docker, systemd, backup và giới hạn](docs/OPERATIONS.md)
 - [Phạm vi kiểm thử và benchmark](docs/VALIDATION.md)
 - [Công cụ Go và reviewer miễn phí](docs/DEVELOPMENT.md)
@@ -72,6 +73,10 @@ khác nhau; các giao dịch mới trên SQLite không tự cập nhật ngượ
 - Cache nhân vật, ảnh, thumbnail đã resize, nền và gradient có giới hạn; dùng
   `singleflight` khi tải trùng. Từng thẻ được dựng riêng rồi ghép lên ảnh kết quả.
 - Phiên quiz, đoán ảnh, đua, Giveaway, nhắc việc và poll được lưu trong SQLite.
+- `/uma-home` gom điểm danh, công việc và thưởng vào bảng riêng tư; menu trợ
+  giúp và bộ sưu tập có phân trang, thao tác cập nhật trên cùng message.
+- Bucket callback và sửa phản hồi Discord giới hạn ở 128 mục; chờ bucket có
+  thể hủy theo context. Buffer nén PNG được tái sử dụng trong giới hạn worker.
 - Gemini qua REST API `generateContent`, dùng chung HTTP client và giữ nguyên
   `GEMINI_MODEL`. RSS dùng `gofeed v1`; đây là các lựa chọn triển khai so với
   đề xuất SDK/v2 trong bản khảo sát ban đầu.

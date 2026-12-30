@@ -18,6 +18,9 @@ func (b *Bot) component(r *Request) error {
 		return errors.New("nút không thuộc bot này")
 	}
 	data := i.MessageComponentData().CustomID
+	if strings.HasPrefix(data, "panel:") {
+		return b.panelComponent(r)
+	}
 	if strings.HasPrefix(data, "umagp:") {
 		return b.newsComponent(r, data)
 	}
@@ -79,6 +82,12 @@ func (b *Bot) component(r *Request) error {
 			}
 			if q.Tried[r.User.ID] {
 				return errors.New("bạn đã dùng lượt trả lời")
+			}
+			if len(q.Tried) >= 10000 {
+				return errors.New("vòng đoán đã đủ 10.000 lượt tham gia")
+			}
+			if q.Correct < 0 || q.Correct >= len(q.Options) {
+				return errors.New("đáp án của vòng chơi không hợp lệ")
 			}
 			q.Tried[r.User.ID] = true
 			if session.Kind == "guess" && index != q.Correct {
@@ -180,6 +189,7 @@ func (b *Bot) component(r *Request) error {
 			p.Votes[r.User.ID] = index
 			session.Payload = store.Encode(p)
 			verdict = "Đã bình chọn: **" + p.Options[index] + "**."
+			changed = true
 		default:
 			return errors.New("loại phiên không hợp lệ")
 		}
@@ -189,7 +199,9 @@ func (b *Bot) component(r *Request) error {
 		return err
 	}
 	if changed {
-		b.updateSessionMessage(r.Ctx, session)
+		if err := b.updateSessionMessage(r.Ctx, session); err != nil {
+			return r.Text(verdict + "\nDữ liệu đã lưu; chưa cập nhật được tin gốc. Hãy kiểm tra kết quả trước khi thử lại.")
+		}
 	}
 	return r.Text(verdict)
 }
@@ -201,8 +213,9 @@ func (b *Bot) newsComponent(r *Request, action string) error {
 	e := message.Embeds[0]
 	switch action {
 	case "umagp:like":
-		b.uiMu.Lock()
-		defer b.uiMu.Unlock()
+		lock := b.messageLock(message.ID)
+		lock.Lock()
+		defer lock.Unlock()
 		count, err := b.Store.Like(r.Ctx, r.Key(), message.ID, r.User.ID)
 		if err != nil {
 			return err

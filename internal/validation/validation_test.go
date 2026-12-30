@@ -19,7 +19,7 @@ func TestLegacyCommandContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	result, err := validation.CheckCommands(raw)
-	if err != nil || result.OriginalCommands != 40 || result.NewCommands != 30 {
+	if err != nil || result.OriginalCommands != 40 || result.NewCommands != 40 {
 		t.Fatal(result, err)
 	}
 	if err = validation.VerifyLegacySource([]byte("changed source")); err == nil {

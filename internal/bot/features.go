@@ -15,6 +15,9 @@ import (
 )
 
 func (b *Bot) feature(r *Request, name string) error {
+	if b.defs[name].Feature > 30 {
+		return b.productivity(r, name)
+	}
 	id := r.User.ID
 	key := r.Key()
 	switch name {

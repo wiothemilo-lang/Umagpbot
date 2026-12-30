@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"reflect"
 	"testing"
 
 	"github.com/wiothemilo-lang/Umagpbot/internal/domain"
@@ -88,11 +89,15 @@ func TestCancelledRenderer(t *testing.T) {
 	<-r.slots
 }
 func BenchmarkGacha10OneSSR(b *testing.B) {
-	benchmarkGacha(b, false)
+	benchmarkGacha(b, false, true)
 }
-func BenchmarkGacha10OneSSRColdPortraits(b *testing.B) { benchmarkGacha(b, true) }
-func benchmarkGacha(b *testing.B, cold bool) {
+func BenchmarkGacha10OneSSRColdPortraits(b *testing.B) { benchmarkGacha(b, true, true) }
+func BenchmarkGacha10OneSSRNoBufferReuse(b *testing.B) { benchmarkGacha(b, false, false) }
+func benchmarkGacha(b *testing.B, cold, reuse bool) {
 	r, _ := New(2)
+	if !reuse {
+		r.pngBuffers = nil
+	}
 	raw := portrait()
 	images := map[string][]byte{}
 	pulls := make([]domain.Pull, 10)
@@ -135,5 +140,55 @@ func TestPortraitCacheIsBoundedAndTracksContent(t *testing.T) {
 	}
 	if len(r.portraits) > 64 || r.portraitBytes > 16<<20 {
 		t.Fatal("unbounded thumbnail cache")
+	}
+}
+func TestEncoderBuffersBounded(t *testing.T) {
+	r, err := New(2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 100; i++ {
+		buffer := r.pngBuffers.Get()
+		r.pngBuffers.Put(buffer)
+	}
+	if len(r.pngBuffers) != 1 {
+		t.Fatal("buffer was not reused")
+	}
+	for i := 0; i < 10; i++ {
+		r.pngBuffers.Put(new(png.EncoderBuffer))
+	}
+	if len(r.pngBuffers) != 2 {
+		t.Fatal("buffer pool exceeded worker budget")
+	}
+}
+
+func TestPNGBufferReusePreservesOutput(t *testing.T) {
+	r, _ := New(2)
+	img := image.NewRGBA(image.Rect(0, 0, 32, 32))
+	pooled, err := r.encode(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.pngBuffers = nil
+	unpooled, err := r.encode(img)
+	if err != nil || !bytes.Equal(pooled, unpooled) {
+		t.Fatal("PNG changed with buffer reuse", err)
+	}
+}
+
+func TestEncoderBufferDoesNotRetainCanvasOrOutput(t *testing.T) {
+	r, _ := New(1)
+	if _, err := r.encode(image.NewRGBA(image.Rect(0, 0, 1020, 720))); err != nil {
+		t.Fatal(err)
+	}
+	buffer := r.pngBuffers.Get()
+	defer r.pngBuffers.Put(buffer)
+	// Inspect the retained references in the standard library buffer without
+	// unsafe access. This catches accidental retention when changing encode.
+	value := reflect.ValueOf(buffer).Elem()
+	canvas := value.FieldByName("m").Elem().Elem().FieldByName("Pix")
+	output := value.FieldByName("w").Elem().Elem().FieldByName("buffer")
+	if !canvas.IsNil() || !output.IsNil() {
+		t.Fatal("PNG pool retains full image/output backing storage")
 	}
 }
