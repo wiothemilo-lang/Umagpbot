@@ -86,13 +86,13 @@ func (b *Bot) panelComponent(r *Request) error {
 		return b.home(r, "")
 	case "cooldowns":
 		return b.cooldowns(r)
-	case "collection":
+	case "collection", "collection-filter":
 		values := r.I.MessageComponentData().Values
 		if len(values) == 1 {
 			p.filter, p.page = values[0], 0
 		}
 		return b.collectionList(r, p.filter, p.page, p.expires)
-	case "help":
+	case "help", "help-group":
 		values := r.I.MessageComponentData().Values
 		if len(values) == 1 {
 			p.filter, p.page = values[0], 0
@@ -274,7 +274,7 @@ func (b *Bot) collectionList(r *Request, filter string, page int, expires int64)
 	for _, item := range []struct{ value, label string }{{"all", "Tất cả nhân vật"}, {"1", "Nhân vật 1★"}, {"2", "Nhân vật 2★"}, {"3", "Nhân vật 3★"}, {"favorite", "Nhân vật yêu thích"}} {
 		opts = append(opts, discordgo.SelectMenuOption{Label: item.label, Value: item.value, Default: filter == item.value})
 	}
-	_, err = r.Reply("", e, []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{CustomID: panelID(r.User.ID, "collection", 0, filter, expires), Placeholder: "Lọc bộ sưu tập", Options: opts}}}, pager(r.User.ID, "collection", filter, page, pages, expires)})
+	_, err = r.Reply("", e, []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{CustomID: panelID(r.User.ID, "collection-filter", 0, filter, expires), Placeholder: "Lọc bộ sưu tập", Options: opts}}}, pager(r.User.ID, "collection", filter, page, pages, expires)})
 	return err
 }
 
@@ -330,6 +330,6 @@ func (b *Bot) help(r *Request, group string, page int, expires int64) error {
 	}
 	e := embed("Trợ giúp UmaGP", strings.Join(lines, "\n\n"))
 	e.Footer = &discordgo.MessageEmbedFooter{Text: fmt.Sprintf("Trang %d/%d · Lệnh quản trị chỉ hiện với quản trị viên", page+1, pages)}
-	_, err := r.Reply("", e, []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{CustomID: panelID(r.User.ID, "help", 0, group, expires), Placeholder: "Chọn nhóm lệnh", Options: opts}}}, pager(r.User.ID, "help", group, page, pages, expires)})
+	_, err := r.Reply("", e, []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{CustomID: panelID(r.User.ID, "help-group", 0, group, expires), Placeholder: "Chọn nhóm lệnh", Options: opts}}}, pager(r.User.ID, "help", group, page, pages, expires)})
 	return err
 }

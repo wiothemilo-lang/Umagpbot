@@ -219,5 +219,15 @@
  "overview": "overview.jpg",
  "taskSheets": [
   "story.jpg"
- ]
+ ],
+ "menuRegression": {
+  "date": "2026-12-30",
+  "method": "In-app Chromium; dispatch change on rendered fixture menus",
+  "clients": ["desktop", "mobile"],
+  "checks": ["help-group selects help-play", "collection-filter selects empty favorite fixture"],
+  "completed": 4,
+  "total": 4,
+  "consoleErrors": 0,
+  "limitation": "Offline fixture navigation only; no live Discord API or layout re-audit"
+ }
 }

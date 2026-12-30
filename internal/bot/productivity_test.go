@@ -75,8 +75,8 @@ func TestPanelOwnershipExpiryAndNavigation(t *testing.T) {
 	if p.Carats < 18750 || p.Carats > 19150 {
 		t.Fatal("daily/work/claim double credit", p.Carats)
 	}
-	r := click(b, "filter", "alice", panelID("alice", "collection", 0, "all", expires), "message")
-	r.I.Data = discordgo.MessageComponentInteractionData{CustomID: panelID("alice", "collection", 0, "all", expires), Values: []string{"favorite"}}
+	r := click(b, "filter", "alice", panelID("alice", "collection-filter", 0, "all", expires), "message")
+	r.I.Data = discordgo.MessageComponentInteractionData{CustomID: panelID("alice", "collection-filter", 0, "all", expires), Values: []string{"favorite"}}
 	if err := b.component(r); err != nil {
 		t.Fatal(err)
 	}
@@ -430,6 +430,7 @@ func TestPanelPayloadFixtures(t *testing.T) {
 			if len(data.Embeds) != 1 || len(data.Components) > 5 {
 				t.Error("invalid Discord payload")
 			}
+			assertPanelComponentIDsUnique(t, data.Components)
 			for _, e := range data.Embeds {
 				if len([]rune(e.Description)) > 4096 || len(e.Fields) > 25 {
 					t.Error("embed overflow")

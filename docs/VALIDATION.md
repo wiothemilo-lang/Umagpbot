@@ -37,6 +37,10 @@ Các nhóm kiểm tra gồm:
 - Interaction trả lỗi 429 sau đúng một HTTP request; gửi tin thông thường vẫn
   retry khi Discord xác nhận từ chối bằng 429, tránh bỏ sót tin do đổi chính sách
   retry chung của session.
+- ID của menu và nút duy nhất trong cùng message, gồm nút disabled ở trang đầu,
+  trang hai và trang cuối; đổi menu đặt lại trang đầu. Kiểm tra cả đường mở từ
+  bảng cá nhân và các fixture. Khi database lỗi, bảng vẫn gửi thông báo bằng
+  phản hồi không truy vấn database, bỏ nút cũ và hướng dẫn mở lại `/uma-home`.
 
 `tools/check-compatibility` đọc JSON registry từ binary và so với hợp đồng 40
 lệnh đã trích từ AST Python gốc trong `internal/validation/legacy_commands.json`.
@@ -153,6 +157,10 @@ bằng Enter hoàn tất 11/11 ở cả 1440 px và 390 px. Fixture trống, l�
 công được kiểm tra riêng; không thay cho kiểm tra ứng dụng Discord thật.
 Kết quả được lưu trong [báo cáo giao diện](ui-review.json) và
 [ảnh tổng hợp](ui-review.jpg); kịch bản kiểm tra ở [ui-task.json](ui-task.json).
+Sau khi tách ID menu khỏi nút phân trang, đã tạo lại payload/HTML và kiểm tra
+hai menu trong cả khung desktop/mobile bằng Chromium: 4/4 đạt, không có lỗi
+console. Phần `menuRegression` trong báo cáo ghi riêng lần kiểm tra chức năng
+này; ảnh tổng hợp và số đo bố cục giữ kết quả lần kiểm tra trước.
 
 Chưa đăng ký 80 lệnh lên bot thật, chưa gửi DM/poll thật và chưa chạy tải dài
 trên VPS. Cần token và server thử nghiệm để xác minh những phần này.

@@ -16,6 +16,7 @@ Không thêm website quản trị hoặc hiệu ứng chuyển động riêng.
 - Menu có placeholder và lựa chọn hiện tại. Danh sách tối đa 8 dòng/trang,
   có tổng số sau lọc, số trang và nút quay về. Trang ngoài phạm vi được co về
   trang hợp lệ khi dữ liệu thay đổi.
+- Menu và nút có ID riêng trong mỗi message, kể cả nút bị vô hiệu hóa.
 - Cập nhật bảng cá nhân ngay trên message hiện tại bằng deferred message
   update. Thao tác trên phiên công khai có xác nhận riêng tư.
 - Nút cá nhân kiểm tra người sở hữu và hết hạn sau 15 phút; bảng hết hạn chỉ

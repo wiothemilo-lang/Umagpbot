@@ -291,7 +291,12 @@ func (b *Bot) handle(_ *discordgo.Session, i *discordgo.InteractionCreate) {
 		defer errorCancel()
 		r.Ctx = errorCtx
 		if responseType == discordgo.InteractionResponseDeferredMessageUpdate {
-			_ = b.home(r, "Chưa hoàn tất: "+domain.Clip(message, 400))
+			if homeErr := b.home(r, "Chưa hoàn tất: "+domain.Clip(message, 400)); homeErr != nil {
+				fallbackCtx, fallbackCancel := context.WithTimeout(b.ctx, 5*time.Second)
+				defer fallbackCancel()
+				r.Ctx = fallbackCtx
+				_ = r.Text("⚠️ Chưa hoàn tất: " + domain.ClipUTF16(message, 1500) + "\nMở lại /uma-home để tiếp tục.")
+			}
 		} else {
 			_ = r.Text("⚠️ " + domain.Clip(message, 1700))
 		}

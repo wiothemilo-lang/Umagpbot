@@ -5,7 +5,7 @@
       {
         "components": [
           {
-            "custom_id": "panel:alice:1798622353:collection:0:all",
+            "custom_id": "panel:alice:1798624371:collection-filter:0:all",
             "placeholder": "Lọc bộ sưu tập",
             "options": [
               {
@@ -51,21 +51,21 @@
             "label": "Trang trước",
             "style": 2,
             "disabled": true,
-            "custom_id": "panel:alice:1798622353:collection:0:all",
+            "custom_id": "panel:alice:1798624371:collection:0:all",
             "type": 2
           },
           {
             "label": "Trang sau",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:collection:1:all",
+            "custom_id": "panel:alice:1798624371:collection:1:all",
             "type": 2
           },
           {
             "label": "Về bảng cá nhân",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:home:0:all",
+            "custom_id": "panel:alice:1798624371:home:0:all",
             "type": 2
           }
         ],
@@ -96,14 +96,14 @@
             "label": "Về bảng cá nhân",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:home:0:all",
+            "custom_id": "panel:alice:1798624371:home:0:all",
             "type": 2
           },
           {
             "label": "Làm mới",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:cooldowns:0:all",
+            "custom_id": "panel:alice:1798624371:cooldowns:0:all",
             "type": 2
           }
         ],
@@ -131,7 +131,7 @@
       {
         "components": [
           {
-            "custom_id": "panel:bob:1798622353:collection:0:all",
+            "custom_id": "panel:bob:1798624371:collection-filter:0:all",
             "placeholder": "Lọc bộ sưu tập",
             "options": [
               {
@@ -177,21 +177,21 @@
             "label": "Trang trước",
             "style": 2,
             "disabled": true,
-            "custom_id": "panel:bob:1798622353:collection:0:all",
+            "custom_id": "panel:bob:1798624371:collection:0:all",
             "type": 2
           },
           {
             "label": "Trang sau",
             "style": 2,
             "disabled": true,
-            "custom_id": "panel:bob:1798622353:collection:1:all",
+            "custom_id": "panel:bob:1798624371:collection:1:all",
             "type": 2
           },
           {
             "label": "Về bảng cá nhân",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:bob:1798622353:home:0:all",
+            "custom_id": "panel:bob:1798624371:home:0:all",
             "type": 2
           }
         ],
@@ -222,21 +222,21 @@
             "label": "Điểm danh +3.000",
             "style": 3,
             "disabled": true,
-            "custom_id": "panel:alice:1798622353:daily:0:all",
+            "custom_id": "panel:alice:1798624371:daily:0:all",
             "type": 2
           },
           {
             "label": "Làm việc",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:work:0:all",
+            "custom_id": "panel:alice:1798624371:work:0:all",
             "type": 2
           },
           {
             "label": "Nhận mọi thưởng",
             "style": 1,
             "disabled": true,
-            "custom_id": "panel:alice:1798622353:claim:0:all",
+            "custom_id": "panel:alice:1798624371:claim:0:all",
             "type": 2
           }
         ],
@@ -248,28 +248,28 @@
             "label": "Bộ sưu tập",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:collection:0:all",
+            "custom_id": "panel:alice:1798624371:collection:0:all",
             "type": 2
           },
           {
             "label": "Lịch hồi lượt",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:cooldowns:0:all",
+            "custom_id": "panel:alice:1798624371:cooldowns:0:all",
             "type": 2
           },
           {
             "label": "Trợ giúp",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:help:0:start",
+            "custom_id": "panel:alice:1798624371:help:0:start",
             "type": 2
           },
           {
             "label": "Làm mới",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:home:0:all",
+            "custom_id": "panel:alice:1798624371:home:0:all",
             "type": 2
           }
         ],
@@ -317,7 +317,7 @@
       {
         "components": [
           {
-            "custom_id": "panel:alice:1798622353:help:0:start",
+            "custom_id": "panel:alice:1798624371:help-group:0:start",
             "placeholder": "Chọn nhóm lệnh",
             "options": [
               {
@@ -363,21 +363,21 @@
             "label": "Trang trước",
             "style": 2,
             "disabled": true,
-            "custom_id": "panel:alice:1798622353:help:0:start",
+            "custom_id": "panel:alice:1798624371:help:0:start",
             "type": 2
           },
           {
             "label": "Trang sau",
             "style": 2,
             "disabled": true,
-            "custom_id": "panel:alice:1798622353:help:1:start",
+            "custom_id": "panel:alice:1798624371:help:1:start",
             "type": 2
           },
           {
             "label": "Về bảng cá nhân",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:home:0:all",
+            "custom_id": "panel:alice:1798624371:home:0:all",
             "type": 2
           }
         ],
@@ -405,7 +405,7 @@
       {
         "components": [
           {
-            "custom_id": "panel:alice:1798622353:help:0:play",
+            "custom_id": "panel:alice:1798624371:help-group:0:play",
             "placeholder": "Chọn nhóm lệnh",
             "options": [
               {
@@ -451,21 +451,21 @@
             "label": "Trang trước",
             "style": 2,
             "disabled": true,
-            "custom_id": "panel:alice:1798622353:help:0:play",
+            "custom_id": "panel:alice:1798624371:help:0:play",
             "type": 2
           },
           {
             "label": "Trang sau",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:help:1:play",
+            "custom_id": "panel:alice:1798624371:help:1:play",
             "type": 2
           },
           {
             "label": "Về bảng cá nhân",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:home:0:all",
+            "custom_id": "panel:alice:1798624371:home:0:all",
             "type": 2
           }
         ],
@@ -496,21 +496,21 @@
             "label": "Điểm danh +3.000",
             "style": 3,
             "disabled": true,
-            "custom_id": "panel:alice:1798622353:daily:0:all",
+            "custom_id": "panel:alice:1798624371:daily:0:all",
             "type": 2
           },
           {
             "label": "Làm việc",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:work:0:all",
+            "custom_id": "panel:alice:1798624371:work:0:all",
             "type": 2
           },
           {
             "label": "Nhận mọi thưởng",
             "style": 1,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:claim:0:all",
+            "custom_id": "panel:alice:1798624371:claim:0:all",
             "type": 2
           }
         ],
@@ -522,28 +522,28 @@
             "label": "Bộ sưu tập",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:collection:0:all",
+            "custom_id": "panel:alice:1798624371:collection:0:all",
             "type": 2
           },
           {
             "label": "Lịch hồi lượt",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:cooldowns:0:all",
+            "custom_id": "panel:alice:1798624371:cooldowns:0:all",
             "type": 2
           },
           {
             "label": "Trợ giúp",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:help:0:start",
+            "custom_id": "panel:alice:1798624371:help:0:start",
             "type": 2
           },
           {
             "label": "Làm mới",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:home:0:all",
+            "custom_id": "panel:alice:1798624371:home:0:all",
             "type": 2
           }
         ],
@@ -594,21 +594,21 @@
             "label": "Điểm danh +3.000",
             "style": 3,
             "disabled": true,
-            "custom_id": "panel:alice:1798622353:daily:0:all",
+            "custom_id": "panel:alice:1798624371:daily:0:all",
             "type": 2
           },
           {
             "label": "Làm việc",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:work:0:all",
+            "custom_id": "panel:alice:1798624371:work:0:all",
             "type": 2
           },
           {
             "label": "Nhận mọi thưởng",
             "style": 1,
             "disabled": true,
-            "custom_id": "panel:alice:1798622353:claim:0:all",
+            "custom_id": "panel:alice:1798624371:claim:0:all",
             "type": 2
           }
         ],
@@ -620,28 +620,28 @@
             "label": "Bộ sưu tập",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:collection:0:all",
+            "custom_id": "panel:alice:1798624371:collection:0:all",
             "type": 2
           },
           {
             "label": "Lịch hồi lượt",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:cooldowns:0:all",
+            "custom_id": "panel:alice:1798624371:cooldowns:0:all",
             "type": 2
           },
           {
             "label": "Trợ giúp",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:help:0:start",
+            "custom_id": "panel:alice:1798624371:help:0:start",
             "type": 2
           },
           {
             "label": "Làm mới",
             "style": 2,
             "disabled": false,
-            "custom_id": "panel:alice:1798622353:home:0:all",
+            "custom_id": "panel:alice:1798624371:home:0:all",
             "type": 2
           }
         ],
