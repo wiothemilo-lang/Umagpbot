@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "version": "2.0.1",
-  "tag": "v2.0.1",
-  "go_source_commit": "f0e90d36f23442c7d95879f36b7a6294e61f9f49",
+  "version": "2.0.2",
+  "tag": "v2.0.2",
+  "go_source_commit": "d2a7f613a6481c5dc7d60f0d13b9865350f85216",
   "assets": {
     "linux-x64": {
       "name": "umagpbot-linux-amd64",
-      "sha256": "687fb716fae01acc980124b64f8eb48ae181b8368d0fc91c22b2a21bdd0cf02b"
+      "sha256": "ca354fb55929f9729f023b9175e4c2f554550e7660613d580288b78a47b49310"
     }
   }
 }
