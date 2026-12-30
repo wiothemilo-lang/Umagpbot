@@ -122,8 +122,13 @@ khi Go đã nhận giao dịch mới, cần xử lý riêng phần dữ liệu p
   khi gửi; dữ liệu đã đọc trước đó không làm nhắc mới bị gửi sớm.
 - Callback và sửa phản hồi interaction dùng 64 bucket mỗi loại, không giữ URL
   token làm khóa cache. Các token trùng shard có thể phải chờ chung giới hạn;
-  chờ này quan sát context. Wrapper interaction trả lỗi 429 để người dùng kiểm
-  tra kết quả, không tự retry bằng vòng ngủ của thư viện. Gửi tin qua kênh/DM
+  chờ này quan sát context. Khi Discord trả HTTP 429, bot đọc `Retry-After`,
+  `retry_after` và `X-RateLimit-Reset-After`, lấy thời gian dài nhất. Bot chỉ
+  gửi lại đúng nội dung HTTP một lần nếu chờ tối đa 2 giây và còn ít nhất
+  250 ms trong ngân sách phản hồi. Bot không chạy lại lệnh hay giao dịch.
+  Phản hồi 429 toàn cục hoặc không phải JSON tạm dừng các interaction khác;
+  nếu thiếu thời gian chờ hợp lệ, bot bỏ lần gửi lại và tạm nghỉ 60 giây
+  trong bộ nhớ cho phạm vi bị giới hạn. Gửi tin qua kênh/DM
   và các API thông thường giữ chính sách retry 429 của Discord session; nhắc
   việc tiếp tục dùng lịch thử lại ở trên khi gửi thất bại. Chờ rate-limit trong
   các lời gọi thông thường này vẫn có thể kéo dài sau khi context bị hủy.

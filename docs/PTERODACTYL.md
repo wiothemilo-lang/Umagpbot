@@ -92,6 +92,27 @@ riêng khi bật live.
 không tự đăng tin vào kênh. Dùng Stop để dừng; launcher chuyển tiếp SIGTERM và
 SIGINT, chờ Go xử lý kết thúc.
 
+### Bot online nhưng Discord báo ứng dụng không phản hồi
+
+`UmaGP ready` xác nhận Gateway và đăng ký lệnh. Sau khi một lệnh trả kết quả
+thành công, Console ghi `UmaGP first Discord reply delivered` một lần. Nếu
+`/uma-home` hết thời gian, xem dòng `Discord interaction rate limited`:
+
+- `phase=callback` là lần xác nhận đầu tiên. Discord cần nhận nó trong 3 giây.
+  Nếu bị từ chối, bot chưa thực hiện giao dịch của lệnh.
+- `phase=edit` là lúc gửi kết quả sau khi đã xác nhận. Kiểm tra `/uma-history`
+  trước khi lặp lại giao dịch vì thay đổi có thể đã được lưu.
+- `retry_after` là thời gian chờ; `paused_until_vn` ghi mốc giờ Việt Nam.
+  Nếu `retry_after=unknown`, bot tự nghỉ một phút trong phạm vi bị ảnh hưởng.
+  Đây là thời gian nghỉ của bot, Discord có thể giới hạn lâu hơn.
+- Khi `source=cloudflare_1015`, ngừng thử cho đến hết thời gian chờ. Nếu lỗi
+  lặp lại sau đó, liên hệ hỗ trợ hosting để kiểm tra giới hạn IP đi ra Discord.
+  Có thể cung cấp mã lỗi, giờ, `phase` và `retry_after`. Không gửi `.env`, token,
+  URL chứa token hay dữ liệu người dùng. Tránh restart liên tục hoặc Reinstall.
+
+Xem [giới hạn của Discord](https://docs.discord.com/developers/topics/rate-limits)
+và [thời hạn phản hồi](https://docs.discord.com/developers/interactions/receiving-and-responding).
+
 ## Dữ liệu và kiểm thử
 
 - Giữ `data/` qua restart/nâng cấp, không upload đè database đang mở.

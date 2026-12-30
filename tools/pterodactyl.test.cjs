@@ -15,7 +15,8 @@ const payload = Buffer.from('release fixture');
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const fixtureSHA = sha256(payload);
 const options = { platform: 'linux', arch: 'x64', env: {} };
-const releaseURL = 'https://github.com/wiothemilo-lang/Umagpbot/releases/download/v2.0.1/umagpbot-linux-amd64';
+const { version } = require('../deploy/release.json');
+const releaseURL = `https://github.com/wiothemilo-lang/Umagpbot/releases/download/v${version}/umagpbot-linux-amd64`;
 
 function fixture(t, config = '') {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'umagp-launcher-'));
@@ -309,6 +310,7 @@ test('real Linux binary runs through the launcher with SQLite and verified cache
     });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /UMAGP_CHECK_OK/);
+    assert.ok(result.stdout.includes(`"version":"${manifest.version}"`));
     assert.match(result.stdout, /"commands":80/);
     assert.match(result.stdout, /"profiles":0/);
     assert.match(result.stdout, /"discord_token_configured":false/);
