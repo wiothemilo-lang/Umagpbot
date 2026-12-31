@@ -17,6 +17,8 @@ Copy `.env.example` thành `.env`; không commit token. Biến môi trường b�
 | `POLL_MINUTES` | 10; hợp lệ 1–1.440. |
 | `MAX_POSTS_PER_CYCLE` | 3; hợp lệ 1–20. |
 | `IMAGE_WORKERS`, `AI_WORKERS` | 2 mỗi loại; hợp lệ 1–16. |
+| `AI_USER_HOURLY_LIMIT` | 20 lượt Gemini mỗi người trong 1 giờ kể từ lượt đầu. 0 tắt giới hạn riêng; tối đa 1.000. |
+| `BACKUP_KEEP` | Giữ 7 bản SQLite tự động trên ổ lưu dữ liệu; 0 tắt, tối đa 30. |
 | `X_ENG_RSS_URL`, `X_JP_RSS_URL`, `FB_RSS_URL` | RSS tùy chỉnh; để trống dùng nguồn dự phòng. |
 | `FALLBACK_BANNER` | Ảnh Steam mặc định giống bot Python. |
 
@@ -85,7 +87,44 @@ Trước khi bật service, import bằng cùng user vào
 công; trả 503 khi mất kết nối. Endpoint không trả token hoặc hồ sơ người dùng.
 `--check` là kiểm tra offline và có thể tạo database trống ở đường dẫn đã chọn.
 
+`/bot-health` trả riêng cho người gọi: uptime, độ trễ, RAM heap, bộ đếm lệnh,
+trạng thái sao lưu và lượt Gemini. Trên Linux, RAM RSS và CPU chỉ tính tiến trình
+Go, không bao gồm Node hay cả container. CPU dùng hai mẫu cách nhau khoảng một
+phút (100% = một lõi); mẫu đầu chưa có tỷ lệ. Console ghi cảnh báo vận hành.
+Để nhận thêm cảnh báo trong Discord, quản trị viên dùng `/admin-log kenh:#...`
+với một kênh riêng có quyền gửi và nhúng link. Bỏ trống `kenh` để tắt. Bot gộp
+cảnh báo và giới hạn từng loại một lần/giờ, không ping. Khi Discord bị gián đoạn,
+hãy xem Console.
+
+### Giới hạn Gemini
+
+- Giới hạn riêng áp dụng chung cho các lệnh và nút bấm gọi Gemini. Lượt được
+  tính lúc bắt đầu yêu cầu mới, kể cả khi nhà cung cấp từ chối. Thử lại HTTP
+  502/503 trong một lượt không trừ thêm. Tác vụ chạy theo lịch không trừ lượt cá nhân.
+- Câu trả lời văn bản tối đa 8 KiB được dùng lại 15 phút cho cùng đầu vào và
+  model. Câu hỏi, hướng dẫn build, kỹ năng và dịch riêng theo người gọi. Hồ sơ
+  nhân vật, tóm tắt và giải thích cùng một bản tin có thể dùng chung. Tối đa 128
+  mục trong RAM, dọn mục hết hạn mỗi phút, không lưu câu hỏi vào SQLite. Không
+  dùng lại quiz hoặc bản biên tập JSON.
+- HTTP 429 tạm dừng Gemini theo `Retry-After`. Nếu thiếu, bot chờ 1, 2, 4, 8,
+  rồi tối đa 15 phút khi bị từ chối liên tiếp. Tin dùng dịch dự phòng ngay khi
+  biên tập thất bại. Bộ đếm của bot, khoảng nghỉ và cache được đặt lại khi restart;
+  hạn mức thực tế của Google phụ thuộc dự án và vẫn áp dụng sau khi restart.
+
 ## Backup và khôi phục
+
+Trong chế độ live, lúc khởi động và sau khi sang ngày mới theo UTC+7, bot tạo
+một bản cho ngày đó trong `<DB_PATH>.backups/umagp-YYYY-MM-DD.db`. Bot dùng
+kết nối riêng đọc SQLite gồm cả WAL, kiểm tra `PRAGMA quick_check` và các bảng
+chính, sau đó công bố file bằng hard link cùng ổ. Thư mục riêng yêu cầu quyền
+ghi và hỗ trợ hard link. File đã có trong ngày được kiểm tra lại khi khởi động.
+Chỉ file đúng mẫu ngày trong thư mục này được xoay vòng sau khi kiểm tra thành
+công. Không đặt bản sao thủ công trong thư mục tự động. Nếu gặp lỗi, xem
+`/bot-health` và Console; bot thử lại sau 15 phút. `--check` không chạy lịch.
+
+Các file này nằm cùng ổ với database. Tải thêm một bản về nơi riêng, đặc biệt
+trước khi đổi host, cập nhật lớn hoặc xóa server. Dữ liệu không được tự gửi lên
+GitHub hay một dịch vụ khác. Lệnh sao lưu thủ công:
 
 ```sh
 ./dist/umagpbot --db data/umagp.db --backup backups/umagp-2026-12-29.db
@@ -113,8 +152,12 @@ khi Go đã nhận giao dịch mới, cần xử lý riêng phần dữ liệu p
 - Đối soát bằng message trong kênh và bản ghi `news` trong SQLite. Chỉ reset
   một tin để thử gửi lại khi đã xác nhận lần gửi trước không thành công. Giữ
   snapshot trước mọi chỉnh sửa database.
-- Digest/sinh nhật cũng đặt khóa trước khi gửi. Một lần gửi lỗi có thể bỏ lỡ
-  thông báo của ngày đó; khóa được giữ để tránh gửi lặp.
+- `/news-status` ghi giờ ngay cả lần quét khởi tạo và kết quả tổng hợp/sinh nhật
+  gần nhất. Digest thử chuẩn bị tối đa một lần trong từng khoảng 10 phút của
+  giờ đã chọn. Bot đặt khóa trước khi đăng, kể cả với digest và sinh nhật.
+  Khi đăng tin gặp HTTP 429/502, bot không gửi lại tự động. Một lần gửi lỗi có thể
+  bỏ lỡ thông báo của ngày đó; khóa được giữ để tránh gửi lặp. Khi thấy “Chờ
+  đối soát”, kiểm tra kênh thực tế trước khi đăng thủ công.
 - Nhắc việc lỗi gửi DM được thử lại tối đa 3 lần, cách nhau một phút. Crash sau
   khi Discord nhận DM và trước khi ghi kết quả có thể tạo một DM lặp sau restart.
   Bot không đưa nội dung nhắc riêng vào kênh công khai.

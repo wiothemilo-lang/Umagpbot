@@ -242,7 +242,7 @@ func (b *Bot) newsComponent(r *Request, action string) error {
 		if err := b.limited(r.User.ID, "ai", 10*time.Second); err != nil {
 			return err
 		}
-		text, err := b.AI.Text(r.Ctx, "Giải thích bản tin sau bằng tiếng Việt, tối đa 1.800 ký tự: ý chính, thuật ngữ đáng chú ý và người chơi nên làm gì.\n"+e.Title+"\n"+domain.Clip(e.Description, 2200), false)
+		text, err := b.AI.SharedText(r.Ctx, "Giải thích bản tin sau bằng tiếng Việt, tối đa 1.800 ký tự: ý chính, thuật ngữ đáng chú ý và người chơi nên làm gì.\n"+e.Title+"\n"+domain.Clip(e.Description, 2200))
 		if err != nil {
 			return err
 		}

@@ -119,7 +119,7 @@ func (b *Bot) lookup(r *Request, name string) error {
 			return err
 		}
 		description := fmt.Sprintf("**%s** %s\n", c.Name, c.JP)
-		answer, e := b.AI.Text(r.Ctx, "Hồ sơ ngắn gọn nhân vật "+c.Name+" trong Umamusume: sở trường, tính cách, một fun fact. Dưới 1.500 ký tự. Không bịa dữ liệu.", false)
+		answer, e := b.AI.SharedText(r.Ctx, "Hồ sơ ngắn gọn nhân vật "+c.Name+" trong Umamusume: sở trường, tính cách, một fun fact. Dưới 1.500 ký tự. Không bịa dữ liệu.")
 		if e == nil {
 			description += answer
 		} else {
@@ -151,7 +151,7 @@ func (b *Bot) lookup(r *Request, name string) error {
 	default:
 		return errors.New("lệnh tra cứu không hợp lệ")
 	}
-	answer, err := b.AI.Text(r.Ctx, domain.Clip(prompt, 3000)+"\nTrả lời dưới 1.800 ký tự.", false)
+	answer, err := b.AI.UserText(r.Ctx, domain.Clip(prompt, 3000)+"\nTrả lời dưới 1.800 ký tự.")
 	if err != nil {
 		return err
 	}

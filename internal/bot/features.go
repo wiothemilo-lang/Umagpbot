@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -22,13 +21,7 @@ func (b *Bot) feature(r *Request, name string) error {
 	key := r.Key()
 	switch name {
 	case "bot-health":
-		var mem runtime.MemStats
-		runtime.ReadMemStats(&mem)
-		users, err := b.Store.Count(r.Ctx)
-		if err != nil {
-			return err
-		}
-		return r.Embed("Sức khỏe UmaGP", fmt.Sprintf("Uptime: %s\nGateway: %s\nHeap Go: %.1f MiB (không phải RSS)\nHồ sơ: %d\nInteraction: %d • lỗi: %d\nĐang xử lý: %d/32\nYêu cầu Gemini: %d", time.Since(b.Started).Round(time.Second), b.Session.HeartbeatLatency().Round(time.Millisecond), float64(mem.HeapAlloc)/(1<<20), users, b.Requests.Load(), b.Failures.Load(), len(b.work), b.AI.Requests.Load()))
+		return b.health(r)
 	case "uma-gift":
 		if user := r.ResolvedUser(r.Target()); user != nil && user.Bot {
 			return errors.New("không tặng Carats cho tài khoản bot")
