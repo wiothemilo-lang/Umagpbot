@@ -81,9 +81,16 @@ func (b *Bot) panelComponent(r *Request) error {
 	lock := b.messageLock(r.I.Message.ID)
 	lock.Lock()
 	defer lock.Unlock()
+	if time.Now().Unix() >= p.expires {
+		return errors.New("bảng đã hết hạn; mở lại /uma-home")
+	}
 	switch p.view {
 	case "home":
 		return b.home(r, "")
+	case "pity":
+		return b.pityPanel(r, p.expires)
+	case "runner", "raise", "focus", "practice":
+		return b.characterAction(r, p)
 	case "cooldowns":
 		return b.cooldowns(r)
 	case "collection", "collection-filter":
@@ -175,14 +182,21 @@ func (b *Bot) home(r *Request, notice string) error {
 	count, reward := claimable(p)
 	dailyReady := p.LastDaily != domain.Date(now)
 	workReady := now.Unix() >= p.LastWork+4*3600
+	upgrades := 0
+	for _, n := range p.Owned {
+		if p.CanUpgrade(n) {
+			upgrades++
+		}
+	}
 	e := embed("Trạm huấn luyện của bạn", "Điểm danh, làm việc và nhận thưởng ngay tại đây.")
 	if notice != "" {
 		e.Description = domain.ClipUTF16(notice, 1000)
 	}
 	e.Fields = []*discordgo.MessageEmbedField{
 		{Name: "Ví Carats", Value: fmt.Sprintf("**%s** Carats\n%s lượt Scout có thể dùng", amountText(p.Carats), amountText(p.Carats/150)), Inline: true},
-		{Name: "Bộ sưu tập", Value: fmt.Sprintf("**%d** nhân vật\n%s", len(p.Owned), game.Title(p)), Inline: true},
-		{Name: "Hôm nay", Value: fmt.Sprintf("Điểm danh: %s\nCông việc: %s\nThưởng chờ nhận: %d nhiệm vụ · %d Carats", readyAt(dailyReady, nextDay(now).Unix()), readyAt(workReady, p.LastWork+4*3600), count, reward)},
+		{Name: "Bộ sưu tập", Value: fmt.Sprintf("**%d** nhân vật · %d có thể nâng sao\n%s", len(p.Owned), upgrades, game.Title(p)), Inline: true},
+		{Name: "Bảo đảm 3★", Value: pityText(p)},
+		{Name: "Hôm nay", Value: fmt.Sprintf("Điểm danh: %s\nCông việc: %s\nHuấn luyện: %s\nThưởng chờ nhận: %d nhiệm vụ · %d Carats", readyAt(dailyReady, nextDay(now).Unix()), readyAt(workReady, p.LastWork+4*3600), readyAt(p.LastTrain != domain.Date(now), nextDay(now).Unix()), count, reward)},
 		{Name: "Mục tiêu tiết kiệm", Value: goalText(p)},
 	}
 	e.Footer = &discordgo.MessageEmbedFooter{Text: "Chỉ bạn thấy bảng này · Lịch ngày theo UTC+7 · Nút dùng trong 15 phút"}
@@ -193,7 +207,8 @@ func (b *Bot) home(r *Request, notice string) error {
 	claim.Style = discordgo.PrimaryButton
 	components := []discordgo.MessageComponent{
 		discordgo.ActionsRow{Components: []discordgo.MessageComponent{daily, panelButton(r.User.ID, "work", "Làm việc", 0, "all", expires, !workReady), claim}},
-		discordgo.ActionsRow{Components: []discordgo.MessageComponent{panelButton(r.User.ID, "collection", "Bộ sưu tập", 0, "all", expires, false), panelButton(r.User.ID, "cooldowns", "Lịch hồi lượt", 0, "all", expires, false), panelButton(r.User.ID, "help", "Trợ giúp", 0, "start", expires, false), panelButton(r.User.ID, "home", "Làm mới", 0, "all", expires, false)}},
+		discordgo.ActionsRow{Components: []discordgo.MessageComponent{panelButton(r.User.ID, "collection", "Bộ sưu tập", 0, "all", expires, false), panelButton(r.User.ID, "collection", "Mảnh nhân vật", 0, "shards", expires, false), panelButton(r.User.ID, "pity", "Bảo đảm 3★", 0, "all", expires, false)}},
+		discordgo.ActionsRow{Components: []discordgo.MessageComponent{panelButton(r.User.ID, "cooldowns", "Lịch hồi lượt", 0, "all", expires, false), panelButton(r.User.ID, "help", "Trợ giúp", 0, "start", expires, false), panelButton(r.User.ID, "home", "Làm mới", 0, "all", expires, false)}},
 	}
 	_, err = r.Reply("", e, components)
 	return err
@@ -212,23 +227,31 @@ func (b *Bot) cooldowns(r *Request) error {
 	return err
 }
 
-func characterStars(name string) int {
-	if slices.Contains(domain.Pool1, name) {
-		return 1
+var collectionFilters = []struct{ value, label string }{
+	{"all", "Tất cả nhân vật"}, {"1", "Nhân vật 1★"}, {"2", "Nhân vật 2★"}, {"3", "Nhân vật 3★"},
+	{"4", "Nhân vật 4★"}, {"5", "Nhân vật 5★"}, {"favorite", "Nhân vật yêu thích"},
+	{"shards", "Có mảnh nhân vật"}, {"upgrade", "Đủ mảnh nâng sao"},
+}
+
+func validCollectionFilter(filter string) bool {
+	for _, f := range collectionFilters {
+		if f.value == filter {
+			return true
+		}
 	}
-	if slices.Contains(domain.Pool2, name) {
-		return 2
-	}
-	return 3
+	return false
 }
 
 func collectionNames(p domain.Profile, filter string) ([]string, error) {
-	if !slices.Contains([]string{"all", "1", "2", "3", "favorite"}, filter) {
+	if !validCollectionFilter(filter) {
 		return nil, errors.New("bộ lọc không hợp lệ")
 	}
 	names := make([]string, 0, len(p.Owned))
 	for _, name := range p.Owned {
-		if filter == "all" || filter == strconv.Itoa(characterStars(name)) || filter == "favorite" && slices.Contains(p.Favorites, name) {
+		if filter == "all" || filter == strconv.Itoa(p.Stars(name)) ||
+			filter == "favorite" && slices.Contains(p.Favorites, name) ||
+			filter == "shards" && p.Shards[name] > 0 ||
+			filter == "upgrade" && p.CanUpgrade(name) {
 			names = append(names, name)
 		}
 	}
@@ -262,19 +285,38 @@ func (b *Bot) collectionList(r *Request, filter string, page int, expires int64)
 	}
 	start, end, page, pages := pageRange(len(names), page)
 	lines := []string{}
+	characters := []discordgo.SelectMenuOption{}
 	for _, name := range names[start:end] {
-		lines = append(lines, fmt.Sprintf("**%d★ %s** · %d điểm huấn luyện", characterStars(name), plain(name), p.Training[name]))
+		progress := shardText(p, name)
+		lines = append(lines, fmt.Sprintf("**%d★ %s** · %d điểm · %s", p.Stars(name), plain(name), p.Training[name], progress))
+		characters = append(characters, discordgo.SelectMenuOption{Label: domain.ClipUTF16(fmt.Sprintf("%d★ %s", p.Stars(name), name), 100), Value: characterID(name), Description: domain.ClipUTF16(progress, 100)})
 	}
 	if len(lines) == 0 {
-		lines = append(lines, "Chưa có nhân vật trong nhóm này. Đổi bộ lọc hoặc dùng /uma-gacha để Scout.")
+		switch filter {
+		case "shards", "upgrade":
+			lines = append(lines, "Chưa có nhân vật phù hợp. Mỗi lần Scout trùng 1★, 2★ hoặc 3★, bạn nhận lần lượt 1, 3 hoặc 10 mảnh của nhân vật đó. Chọn **Tất cả nhân vật** để xem tiến độ.")
+		default:
+			lines = append(lines, "Chưa có nhân vật trong nhóm này. Đổi bộ lọc hoặc dùng /uma-gacha để Scout.")
+		}
 	}
 	e := embed("Bộ sưu tập của bạn", strings.Join(lines, "\n"))
+	if filter == "shards" {
+		e.Title = "Mảnh nhân vật của bạn"
+	}
+	if filter == "upgrade" {
+		e.Title = "Nhân vật đủ mảnh nâng sao"
+	}
 	e.Footer = &discordgo.MessageEmbedFooter{Text: fmt.Sprintf("%d nhân vật phù hợp · %d nhân vật sở hữu · Trang %d/%d", len(names), len(p.Owned), page+1, pages)}
 	opts := []discordgo.SelectMenuOption{}
-	for _, item := range []struct{ value, label string }{{"all", "Tất cả nhân vật"}, {"1", "Nhân vật 1★"}, {"2", "Nhân vật 2★"}, {"3", "Nhân vật 3★"}, {"favorite", "Nhân vật yêu thích"}} {
+	for _, item := range collectionFilters {
 		opts = append(opts, discordgo.SelectMenuOption{Label: item.label, Value: item.value, Default: filter == item.value})
 	}
-	_, err = r.Reply("", e, []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{CustomID: panelID(r.User.ID, "collection-filter", 0, filter, expires), Placeholder: "Lọc bộ sưu tập", Options: opts}}}, pager(r.User.ID, "collection", filter, page, pages, expires)})
+	rows := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{CustomID: panelID(r.User.ID, "collection-filter", 0, filter, expires), Placeholder: "Lọc bộ sưu tập", Options: opts}}}}
+	if len(characters) > 0 {
+		rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{CustomID: panelID(r.User.ID, "runner", page, filter, expires), Placeholder: "Chọn nhân vật để tập luyện hoặc nâng sao", Options: characters}}})
+	}
+	rows = append(rows, pager(r.User.ID, "collection", filter, page, pages, expires))
+	_, err = r.Reply("", e, rows)
 	return err
 }
 
@@ -316,7 +358,7 @@ func (b *Bot) help(r *Request, group string, page int, expires int64) error {
 	lines := []string{}
 	page, pages := max(0, page), 1
 	if group == "start" {
-		lines = []string{"**/uma-home** · Điểm danh, làm việc và nhận thưởng trong một bảng.", "**/uma-gacha** · Scout 1 hoặc 10 lượt, giá 150 Carats/lượt.", "**/uma-collection-list** · Duyệt nhân vật theo độ hiếm.", "**/uma-goal** · Theo dõi mục tiêu tiết kiệm.", "\nChọn nhóm bên dưới để xem lệnh và mô tả. Các thao tác chi Carats luôn hiển thị giá."}
+		lines = []string{"**/uma-home** · Điểm danh, làm việc và nhận thưởng.", "**/uma-gacha** · Scout 1 hoặc 10 lượt, giá 150 Carats/lượt. Xem bảo đảm 3★ bằng /uma-pity.", "**/uma-collection-list** · Chọn nhân vật để xem 5 chỉ số. Tập một chỉ số bằng /uma-train, 100 Carats/ngày.", "**/uma-shards** · Xem mảnh từ các lượt trùng. Dùng /uma-upgrade để nâng sao.", "**/uma-goal** · Theo dõi mục tiêu tiết kiệm.", "Chọn nhóm bên dưới để xem các lệnh khác."}
 		page = 0
 	} else {
 		for _, d := range Definitions() {

@@ -1,2 +1,5 @@
 # Keep gofmt checks consistent on Linux and Windows checkouts.
 *.go text eol=lf
+# These files are embedded verbatim in the release binary.
+internal/render/fonts/*.ttf binary
+internal/render/fonts/OFL.txt text eol=lf

@@ -51,6 +51,24 @@ type healthMonitor struct {
 	cpu                  string
 }
 
+// Log only counts and effective switches. This lets the operator spot a new
+// empty database or lost scheduling settings after updating a hosted bot.
+func (b *Bot) logStartupState(ctx context.Context, logger *slog.Logger) {
+	users, usersErr := b.Store.Count(ctx)
+	channel, channelErr := b.stringSetting(ctx, "news_channel_id", b.Config.NewsChannel)
+	ping, pingErr := b.stringSetting(ctx, "ping_role_id", b.Config.PingRole)
+	thread, threadErr := b.boolSetting(ctx, "auto_thread", false)
+	digest, digestErr := b.boolSetting(ctx, "auto_digest", false)
+	birthday, birthdayErr := b.boolSetting(ctx, "auto_birthday", true)
+	hour := 20
+	hourErr := b.Store.Setting(ctx, "digest_hour", &hour)
+	if usersErr != nil || channelErr != nil || pingErr != nil || threadErr != nil || digestErr != nil || birthdayErr != nil || hourErr != nil {
+		logger.Warn("UmaGP startup settings unavailable; check /news-settings and /bot-health")
+		return
+	}
+	logger.Info("UmaGP SQLite state", "profiles", users, "news_channel_set", channel != "", "ping", ping != "", "thread", thread, "digest", digest, "hour_vn", hour, "birthday", birthday)
+}
+
 func (b *Bot) warn(issue healthIssue) {
 	m := &b.monitor
 	m.mu.Lock()

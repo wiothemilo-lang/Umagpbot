@@ -1,14 +1,18 @@
 package bot
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"reflect"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -16,6 +20,7 @@ import (
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/wiothemilo-lang/Umagpbot/internal/domain"
+	"github.com/wiothemilo-lang/Umagpbot/internal/game"
 	"github.com/wiothemilo-lang/Umagpbot/internal/store"
 )
 
@@ -113,7 +118,7 @@ func TestCollectionPaginationAndDayBoundary(t *testing.T) {
 		t.Fatal(names, err)
 	}
 	for _, n := range names {
-		if characterStars(n) != 1 {
+		if domain.BaseStars(n) != 1 {
 			t.Fatal(n)
 		}
 	}
@@ -396,19 +401,32 @@ func TestCooldownStorageReclaimed(t *testing.T) {
 func TestPanelPayloadFixtures(t *testing.T) {
 	b := testBot(t)
 	ctx := context.Background()
+	name := domain.Pool1[1]
+	b.Game.Now = func() time.Time { return time.Date(2026, 12, 31, 10, 0, 0, 0, domain.VN) }
 	if err := b.Store.Transact(ctx, "", func(tx *store.Tx) error {
 		p := domain.NewProfile()
 		p.Carats, p.SavingsGoal = 18250, 30000
 		p.LastDaily = domain.Date(b.Game.Now())
-		p.Owned = append(p.Owned, domain.Pool1...)
-		p.Owned = append(p.Owned, domain.Pool2...)
-		p.Favorites = []string{p.Owned[0]}
+		p.Owned = append(p.Owned, domain.Pool1[:3]...)
+		p.Owned = append(p.Owned, domain.Pool2[:3]...)
+		p.Owned = append(p.Owned, domain.Pool3[:3]...)
+		p.Favorites = []string{name}
+		p.StarLevels[domain.Pool3[0]], p.StarLevels[domain.Pool3[1]] = 4, 5
+		p.Training[name], p.Shards[name], p.Pity = 23, 7, 42
+		p.Pulls, p.SSRCount = 450, 17
 		p.Progress(b.Game.Now(), "daily", 1)
 		return tx.SaveUser("alice", p)
 	}); err != nil {
 		t.Fatal(err)
 	}
+	initial, err := b.Store.User(ctx, "alice")
+	if err != nil {
+		t.Fatal(err)
+	}
 	fixtures := map[string]json.RawMessage{}
+	// Keep the exported controls stable across runs, independent of the wall
+	// clock used by Discord. The original payload is still validated below.
+	panelTime := regexp.MustCompile(`"custom_id":"panel:(alice|bob):[0-9]+:`)
 	var current string
 	var mu sync.Mutex
 	b.Session.Client.Transport = fakeTransport(func(req *http.Request) (*http.Response, error) {
@@ -418,7 +436,7 @@ func TestPanelPayloadFixtures(t *testing.T) {
 				t.Error(err)
 			}
 			mu.Lock()
-			fixtures[current] = raw
+			fixtures[current] = panelTime.ReplaceAll(raw, []byte(`"custom_id":"panel:$1:1798686900:`))
 			mu.Unlock()
 			var data struct {
 				Embeds     []*discordgo.MessageEmbed `json:"embeds"`
@@ -450,28 +468,115 @@ func TestPanelPayloadFixtures(t *testing.T) {
 			if err != nil {
 				return err
 			}
+			defer seedRunner(t, b, "alice", initial)
 			return b.home(request(b, "success", "alice"), fmt.Sprintf("Đã nhận thưởng nhiệm vụ: +%d Carats.", reward))
+		}},
+		{"work", func() error {
+			worked := initial
+			worked.Quest = maps.Clone(initial.Quest)
+			worked.LastWork = b.Game.Now().Unix()
+			worked.Carats += 600
+			worked.Progress(b.Game.Now(), "work", 1)
+			seedRunner(t, b, "alice", worked)
+			defer seedRunner(t, b, "alice", initial)
+			return b.home(request(b, "work", "alice"), "Đã làm việc: +600 Carats.")
 		}},
 		{"error", func() error {
 			return b.home(request(b, "error", "alice"), "Chưa hoàn tất: Discord đang giới hạn tốc độ. Chờ một lúc rồi thử lại.")
 		}},
 		{"cooldowns", func() error { return b.cooldowns(request(b, "cooldowns", "alice")) }},
 		{"collection", func() error { return b.collectionList(request(b, "collection", "alice"), "all", 0, expires) }},
+		{"collection-next", func() error { return b.collectionList(request(b, "next", "alice"), "all", 1, expires) }},
+		{"pity", func() error { return b.pityPanel(request(b, "pity", "alice"), expires) }},
 		{"empty", func() error { return b.collectionList(request(b, "empty", "bob"), "all", 0, expires) }},
 		{"help", func() error { return b.help(request(b, "help", "alice"), "start", 0, expires) }},
-		{"help-play", func() error { return b.help(request(b, "help-play", "alice"), "play", 0, expires) }},
 	} {
 		current = fixture.name
 		if err := fixture.draw(); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if path := os.Getenv("UMAGP_UI_PREVIEW"); path != "" {
-		raw, err := json.MarshalIndent(fixtures, "", "  ")
-		if err != nil {
+	groups := map[string]int{}
+	for _, d := range Definitions() {
+		if !d.Admin {
+			groups[helpGroup(d)]++
+		}
+	}
+	for group, count := range groups {
+		for page := 0; page*pageSize < count; page++ {
+			current = "help-" + group
+			if page > 0 {
+				current += fmt.Sprintf("-%d", page)
+			}
+			if err := b.help(request(b, current, "alice"), group, page, expires); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for _, filter := range collectionFilters[1:] {
+		current = "filter-" + filter.value
+		if err := b.collectionList(request(b, current, "alice"), filter.value, 0, expires); err != nil {
 			t.Fatal(err)
 		}
-		if err = os.WriteFile(path, raw, 0600); err != nil {
+	}
+	// Every visible character has a card, including the last page. Use a
+	// fixed six-point gain so the preview is reproducible. Real button charges
+	// and random gains are covered in characters_test.go and game tests.
+	drawCards := func(p domain.Profile, runner, prefix, notice string) {
+		t.Helper()
+		draw := func(route string, profile domain.Profile, focus, message string) {
+			t.Helper()
+			current = prefix + route
+			if runner != name {
+				// Use the sample name in the preview index for readable diffs.
+				// The controls inside the payload keep their real Discord IDs.
+				current += ": " + runner
+			}
+			v := characterView{filter: "all", expires: expires, focus: focus, notice: message}
+			if err := b.characterCard(request(b, current, "alice"), profile, runner, v); err != nil {
+				t.Fatal(err)
+			}
+		}
+		draw("runner", p, "", notice)
+		for _, focus := range domain.TrainingFocus {
+			draw("focus-"+focus, p, focus, "")
+			trained := p
+			trained.Training = maps.Clone(p.Training)
+			trained.Attributes = maps.Clone(p.Attributes)
+			stats := domain.TrainingStats{}
+			maps.Copy(stats, p.Attributes[runner])
+			stats[focus] += 6
+			trained.Attributes[runner] = stats
+			trained.Training[runner] += 6
+			trained.LastTrain = domain.Date(b.Game.Now())
+			trained.Carats -= domain.TrainingCost
+			result := game.TrainingResult{Profile: trained, Name: runner, Focus: focus, Points: 6}
+			draw("trained-"+focus, trained, "", trainingNotice(result))
+			if prefix != "" {
+				draw("after-"+focus, trained, "", notice)
+			}
+		}
+	}
+	for _, runner := range initial.Owned {
+		drawCards(initial, runner, "", "")
+	}
+	raised, err := b.Game.Upgrade(ctx, "fixture-upgrade", "alice", name, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	drawCards(raised, name, "raised-", upgradeNotice(1))
+	if path := os.Getenv("UMAGP_UI_PREVIEW"); path != "" {
+		// One payload per line makes changes to individual cards reviewable.
+		var raw bytes.Buffer
+		raw.WriteString("{\n")
+		for i, key := range slices.Sorted(maps.Keys(fixtures)) {
+			if i > 0 {
+				raw.WriteString(",\n")
+			}
+			fmt.Fprintf(&raw, "  %q: %s", key, fixtures[key])
+		}
+		raw.WriteString("\n}\n")
+		if err = os.WriteFile(path, raw.Bytes(), 0600); err != nil {
 			t.Fatal(err)
 		}
 		t.Log("Wrote sanitized Discord payload fixtures:", path)

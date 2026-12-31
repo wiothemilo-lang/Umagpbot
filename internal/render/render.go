@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	_ "embed"
 	"errors"
 	"fmt"
 	"image"
@@ -17,10 +18,18 @@ import (
 	"github.com/fogleman/gg"
 	"github.com/wiothemilo-lang/Umagpbot/internal/domain"
 	"golang.org/x/image/draw"
-	"golang.org/x/image/font/gofont/gobold"
 	"golang.org/x/image/font/opentype"
 	_ "golang.org/x/image/webp"
 )
+
+// Be Vietnam Pro Bold covers the Vietnamese text used on Scout cards.
+// https://github.com/google/fonts/tree/beb9d301cb48781efa4443109be639bd0615ab8c/ofl/bevietnampro
+//
+//go:embed fonts/BeVietnamPro-Bold.ttf
+var boldTTF []byte
+
+//go:embed fonts/OFL.txt
+var FontLicense string
 
 type Renderer struct {
 	font          *opentype.Font
@@ -69,7 +78,7 @@ func New(workers int) (*Renderer, error) {
 	if workers < 1 {
 		return nil, errors.New("image workers phải dương")
 	}
-	f, err := opentype.Parse(gobold.TTF)
+	f, err := opentype.Parse(boldTTF)
 	if err != nil {
 		return nil, err
 	}
@@ -87,12 +96,28 @@ func (r *Renderer) acquire(ctx context.Context) error {
 	}
 }
 func (r *Renderer) text(dc *gg.Context, s string, size, x, y float64, c string) {
+	r.label(dc, s, size, x, y, c, 0)
+}
+
+func (r *Renderer) label(dc *gg.Context, s string, size, x, y float64, c string, maxWidth float64) {
 	face, err := opentype.NewFace(r.font, &opentype.FaceOptions{Size: size, DPI: 72})
 	if err != nil {
 		return
 	}
 	defer face.Close()
 	dc.SetFontFace(face)
+	if maxWidth > 0 {
+		if width, _ := dc.MeasureString(s); width > maxWidth {
+			chars := []rune(s)
+			for len(chars) > 0 {
+				chars = chars[:len(chars)-1]
+				s = string(chars) + "…"
+				if width, _ := dc.MeasureString(s); width <= maxWidth {
+					break
+				}
+			}
+		}
+	}
 	dc.SetHexColor(c)
 	dc.DrawStringAnchored(s, x, y, .5, .5)
 }
@@ -207,7 +232,7 @@ func (r *Renderer) card(dc *gg.Context, p domain.Pull, raw []byte, x, y float64,
 	parent, offsetX, offsetY := dc, int(x)-8, int(y)-8
 	dc = gg.NewContext(w+16, h+16)
 	x, y = 8, 8
-	if p.Stars == 3 {
+	if p.Stars >= 3 {
 		draw.Draw(dc.Image().(*image.RGBA), image.Rect(int(x), int(y), int(x)+w, int(y)+h), r.gradient(w, h), image.Point{}, draw.Over)
 	} else if p.Stars == 2 {
 		rect(dc, x, y, float64(w), float64(h), 15, "#f2ba2e")
@@ -229,7 +254,7 @@ func (r *Renderer) card(dc *gg.Context, p domain.Pull, raw []byte, x, y float64,
 		}
 		r.text(dc, initials, 32, x+float64(w)/2, y+float64(ph)/2, "#5f6c7d")
 	}
-	r.text(dc, domain.Clip(p.Name, 17), 14, x+float64(w)/2, y+float64(h)-19, "#443834")
+	r.label(dc, domain.Clip(p.Name, 45), 14, x+float64(w)/2, y+float64(h)-19, "#443834", float64(w-18))
 	for i := 0; i < p.Stars; i++ {
 		cx := x + float64(w)/2 + float64(i)*24 - float64(p.Stars-1)*12
 		cy := y + float64(ph) + 8
@@ -252,8 +277,15 @@ func (r *Renderer) card(dc *gg.Context, p domain.Pull, raw []byte, x, y float64,
 		dc.Fill()
 	}
 	if p.New {
-		rect(dc, x-4, y-6, 52, 22, 7, "#ff3a7a")
-		r.text(dc, "NEW!", 12, x+22, y+5, "#ffffff")
+		rect(dc, x-4, y-6, 52, 22, 7, "#b81956")
+		r.text(dc, "MỚI", 12, x+22, y+5, "#ffffff")
+	} else if p.Shards > 0 {
+		rect(dc, x-4, y-6, 86, 22, 7, "#533493")
+		r.text(dc, fmt.Sprintf("+%d mảnh", p.Shards), 12, x+39, y+5, "#ffffff")
+	}
+	if p.Guaranteed {
+		rect(dc, x+float64(w)-72, y-6, 76, 22, 7, "#174b3a")
+		r.text(dc, "Bảo đảm", 12, x+float64(w)-34, y+5, "#ffffff")
 	}
 	img := dc.Image()
 	draw.Draw(parent.Image().(*image.RGBA), image.Rect(offsetX, offsetY, offsetX+w+16, offsetY+h+16), img, image.Point{}, draw.Over)
@@ -285,7 +317,7 @@ func (r *Renderer) Gacha(ctx context.Context, pulls []domain.Pull, portraits map
 		w, h = 520, 420
 	}
 	dc := r.background(w, h)
-	r.text(dc, "PRETTY DERBY SCOUT", 26, float64(w)/2, 30, "#ffffff")
+	r.text(dc, "KẾT QUẢ SCOUT", 26, float64(w)/2, 30, "#153622")
 	if len(pulls) == 1 {
 		r.card(dc, pulls[0], portraits[pulls[0].Name], 135, 102, 250, 270)
 	} else {
@@ -310,43 +342,20 @@ func (r *Renderer) Collection(ctx context.Context, name string, p domain.Profile
 	}
 	defer func() { <-r.slots }()
 	dc := r.background(940, 540)
-	r.text(dc, "TRACEN ACADEMY COLLECTION", 24, 470, 30, "#ffffff")
-	r.text(dc, domain.Clip(name, 30), 28, 470, 112, "#342e38")
+	r.text(dc, "BỘ SƯU TẬP TRACEN", 24, 470, 30, "#153622")
+	r.label(dc, domain.Clip(name, 40), 28, 470, 112, "#342e38", 860)
 	r.text(dc, fmt.Sprintf("%d / %d UMA  |  %d CARATS  |  %d SCOUT  |  %d SSR", len(p.Owned), poolSize, p.Carats, p.Pulls, p.SSRCount), 17, 470, 170, "#4e5c6c")
-	owned := slices.Clone(p.Owned)
-	slices.SortStableFunc(owned, func(a, b string) int { return rarity(b) - rarity(a) })
-	if len(p.Favorites) > 0 {
-		owned = append(slices.Clone(p.Favorites), owned...)
-	}
-	seen := map[string]bool{}
-	offset := 0
-	for _, name := range owned {
+	owned := p.Featured()
+	for offset, name := range owned {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if seen[name] {
-			continue
-		}
-		seen[name] = true
-		r.card(dc, domain.Pull{Name: name, Stars: rarity(name)}, portraits[name], float64(34+offset*148), 300, 132, 180)
-		offset++
-		if offset == 6 {
-			break
-		}
+		r.card(dc, domain.Pull{Name: name, Stars: p.Stars(name)}, portraits[name], float64(34+offset*148), 300, 132, 180)
 	}
-	if offset == 0 {
-		r.text(dc, "Try /uma-gacha to start your collection!", 20, 470, 365, "#73828c")
+	if len(owned) == 0 {
+		r.text(dc, "Dùng /uma-gacha để nhận nhân vật đầu tiên.", 20, 470, 365, "#4e5c6c")
 	}
 	return r.encode(dc.Image())
-}
-func rarity(s string) int {
-	if slices.Contains(domain.Pool1, s) {
-		return 1
-	}
-	if slices.Contains(domain.Pool2, s) {
-		return 2
-	}
-	return 3
 }
 func (r *Renderer) Guess(ctx context.Context, raw []byte, name string) (blur, clear []byte, err error) {
 	if err = r.acquire(ctx); err != nil {

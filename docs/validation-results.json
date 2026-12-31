@@ -1,7 +1,7 @@
-﻿{
+{
     "schema_version":  1,
-    "generated_at_utc":  "2026-12-30T09:41:25.4501529Z",
-    "base_commit":  "c7129e3a8b2b8d6e671e7a4af618fa4f06ca1c8a",
+    "generated_at_utc":  "2026-12-31T01:59:31.0704737Z",
+    "base_commit":  "4d16cf9c7af148c670423264c33b73633c29eb1b",
     "environment":  {
                         "go":  "go version go1.27.5 windows/amd64",
                         "os":  "windows",
@@ -14,23 +14,23 @@
                    "unit_tests":  "passed",
                    "package_results":  [
                                            "\tgithub.com/wiothemilo-lang/Umagpbot/cmd/umagpbot\t\tcoverage: 0.0% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/bot\t12.988s\tcoverage: 41.0% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/config\t5.209s\tcoverage: 82.8% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/domain\t4.845s\tcoverage: 71.2% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/game\t8.349s\tcoverage: 81.4% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/news\t4.321s\tcoverage: 43.2% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/remote\t4.621s\tcoverage: 55.9% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/render\t8.009s\tcoverage: 87.6% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/store\t4.872s\tcoverage: 69.0% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/validation\t4.554s\tcoverage: 82.7% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/bot\t7.155s\tcoverage: 55.2% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/config\t1.736s\tcoverage: 85.3% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/domain\t1.730s\tcoverage: 80.0% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/game\t4.332s\tcoverage: 85.0% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/news\t2.350s\tcoverage: 43.2% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/remote\t2.918s\tcoverage: 61.9% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/render\t5.817s\tcoverage: 90.8% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/store\t4.915s\tcoverage: 77.5% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/validation\t3.636s\tcoverage: 82.7% of statements",
                                            "\tgithub.com/wiothemilo-lang/Umagpbot/tools/check-compatibility\t\tcoverage: 0.0% of statements",
                                            "\tgithub.com/wiothemilo-lang/Umagpbot/tools/verify-migration\t\tcoverage: 0.0% of statements"
                                        ],
-                   "statement_coverage":  "total:\t\t\t\t\t\t\t\t\t\t(statements)\t\t51.0%",
+                   "statement_coverage":  "total:\t\t\t\t\t\t\t\t\t\t(statements)\t\t61.0%",
                    "race_detector":  "passed",
                    "compatibility":  {
                                          "original_commands_matched":  40,
-                                         "new_commands":  40,
+                                         "new_commands":  43,
                                          "checks":  [
                                                         "names",
                                                         "option_order",
@@ -51,13 +51,13 @@
                                      "settings_preserved":  true
                                  },
                    "offline_check":  {
-                                         "commands":  80,
+                                         "commands":  83,
                                          "discord_token_configured":  false,
                                          "gemini_key_configured":  false,
                                          "mode":  "offline validation",
-                                         "new_features":  40,
+                                         "new_features":  43,
                                          "profiles":  4,
-                                         "version":  "2.0.0-go"
+                                         "version":  "2.1.0"
                                      },
                    "sqlite_snapshot":  {
                                            "integrity_check":  "ok",
@@ -77,15 +77,15 @@
     "artifacts":  [
                       {
                           "path":  "dist/umagpbot-windows-amd64.exe",
-                          "bytes":  16044032,
-                          "sha256":  "d01a74d73dd84dcad723c2deab607008b4f0dce144516aea3dfd11cd70c79af2",
+                          "bytes":  16172032,
+                          "sha256":  "0b760d02b8c7777e5f01947a6db060a3f20c97dc3bd26e131acd368eff5512e0",
                           "build":  "passed",
                           "execution":  "offline commands exercised"
                       },
                       {
                           "path":  "dist/umagpbot-linux-amd64",
-                          "bytes":  15655072,
-                          "sha256":  "2038b6750b05726f563fc557135d9366d3567fc903b0b8ec08bca96c5c51eb08",
+                          "bytes":  15790240,
+                          "sha256":  "781cf1811415740bb319af706f11455a406da309814608032bd4498ff622425a",
                           "build":  "passed",
                           "execution":  "cross-build only; Linux runtime unverified"
                       }

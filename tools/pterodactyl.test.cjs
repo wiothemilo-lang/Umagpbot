@@ -311,7 +311,8 @@ test('real Linux binary runs through the launcher with SQLite and verified cache
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /UMAGP_CHECK_OK/);
     assert.ok(result.stdout.includes(`"version":"${manifest.version}"`));
-    assert.match(result.stdout, /"commands":80/);
+    assert.match(result.stdout, /"commands":83\b/);
+    assert.match(result.stdout, /"new_features":43\b/);
     assert.match(result.stdout, /"profiles":0/);
     assert.match(result.stdout, /"discord_token_configured":false/);
     assert.ok(fs.existsSync(path.join(root, 'data', 'preflight.db')));

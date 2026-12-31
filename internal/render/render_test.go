@@ -88,6 +88,52 @@ func TestCancelledRenderer(t *testing.T) {
 	}
 	<-r.slots
 }
+
+func TestShardBadgeAndFiveStarCollection(t *testing.T) {
+	r, err := New(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ch := range "+10 mảnh MỚI Bảo đảm KẾT QUẢ SCOUT BỘ SƯU TẬP TRACEN Dùng /uma-gacha để nhận nhân vật đầu tiên.…" {
+		if idx, err := r.font.GlyphIndex(nil, ch); err != nil || idx == 0 {
+			t.Fatalf("missing badge glyph %q: %v", ch, err)
+		}
+	}
+	ctx := context.Background()
+	data, err := r.Gacha(ctx, []domain.Pull{{Name: "Runner", Stars: 3, Shards: 10, Guaranteed: true}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	red, green, blue, _ := img.At(140, 100).RGBA()
+	if red>>8 != 0x53 || green>>8 != 0x34 || blue>>8 != 0x93 {
+		t.Fatal("missing shard badge")
+	}
+	red, green, blue, _ = img.At(323, 100).RGBA()
+	if red>>8 != 0x17 || green>>8 != 0x4b || blue>>8 != 0x3a {
+		t.Fatal("missing guarantee badge")
+	}
+	p := domain.NewProfile()
+	p.Owned = []string{domain.Pool1[0]}
+	p.StarLevels[p.Owned[0]] = 5
+	data, err = r.Collection(ctx, "Tester", p, 100, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err = png.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 5 {
+		red, green, blue, _ = img.At(52+24*i, 433).RGBA()
+		if red>>8 != 0xff || green>>8 != 0xe0 || blue>>8 != 0x40 {
+			t.Fatalf("star %d missing from upgraded card", i+1)
+		}
+	}
+}
 func BenchmarkGacha10OneSSR(b *testing.B) {
 	benchmarkGacha(b, false, true)
 }

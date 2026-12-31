@@ -7,7 +7,7 @@ HTML/RSS. Không cần token và không gửi tin tới Discord.
 
 Các nhóm kiểm tra gồm:
 
-- Registry có 80 tên lệnh duy nhất, 40 mã tính năng mới, option bắt buộc đúng
+- Registry có 83 tên lệnh duy nhất, 43 mã tính năng bổ sung, option bắt buộc đúng
   thứ tự và default permission cho quản trị viên.
 - Transaction rollback, khóa chống interaction trùng, chặn âm/vượt số dư;
   30 daily đồng thời chỉ một lần nhận; 30 Scout x10 đồng thời không chi quá số dư.
@@ -24,7 +24,7 @@ Các nhóm kiểm tra gồm:
 - RSS/HTML và ID tin tương thích, Unicode normalization và lọc trùng.
 - PNG hợp lệ và kích thước 1/10 Scout, collection, ảnh đoán; cache gradient.
 - Bảng cá nhân cập nhật message gốc; kiểm tra người sở hữu, hết hạn, menu, lọc,
-  phân trang và mốc 00:00 UTC+7. 10 lệnh bổ sung đều có kiểm tra đường xử lý.
+  phân trang và mốc 00:00 UTC+7. Lệnh 31–43 đều có kiểm tra đường xử lý.
 - 30 yêu cầu nhận mọi thưởng đồng thời chỉ một transaction thành công; overflow
   rollback cả số dư, cờ nhận thưởng và từng dòng ledger. Mục tiêu không chi tiền.
 - Sửa nhắc việc kiểm tra chủ sở hữu, trạng thái và deadline; worker không gửi
@@ -34,9 +34,9 @@ Các nhóm kiểm tra gồm:
   2.000 multipart edit của đường gọi mới chỉ giữ 128 bucket. Chờ mutex và chờ
   reset rate-limit đều hủy theo context. Cooldown tối đa 4.096 mục, dọn mỗi phút.
 - Buffer PNG tái sử dụng không thay đổi byte ảnh và giữ tối đa một buffer/worker.
-- Interaction trả lỗi 429 sau đúng một HTTP request; gửi tin thông thường vẫn
-  retry khi Discord xác nhận từ chối bằng 429, tránh bỏ sót tin do đổi chính sách
-  retry chung của session.
+- Interaction gặp 429 chỉ gửi lại HTTP một lần nếu Discord cho phép và còn
+  đủ thời hạn. Kiểm tra 429 dạng văn bản, phạm vi tạm nghỉ và chống phát lại
+  giao dịch khi sửa phản hồi. Xem [chính sách gửi tin](OPERATIONS.md).
 - ID của menu và nút duy nhất trong cùng message, gồm nút disabled ở trang đầu,
   trang hai và trang cuối; đổi menu đặt lại trang đầu. Kiểm tra cả đường mở từ
   bảng cá nhân và các fixture. Khi database lỗi, bảng vẫn gửi thông báo bằng
@@ -64,7 +64,7 @@ Trên Windows có thể dùng `tools/validate.ps1`, hoặc chỉ định `-Go` n
 nằm trong PATH. Script không cần Python, chạy kiểm thử, build hai nền
 tảng, kiểm tra 40 lệnh cũ, import từ bản sao và đối chiếu cả SQLite snapshot.
 Các file dữ liệu tạm được xóa khi script kết thúc. Thêm `-Race` khi đã có C
-compiler phù hợp.
+compiler phù hợp. `-Version` ghi đè phiên bản lấy từ `deploy/release.json`.
 
 Benchmark Python ban đầu: `docs/baseline.json`. Benchmark Go cập nhật một hồ sơ
 trong SQLite 10.000 hồ sơ, và dựng PNG 10 thẻ có một 3★ với ảnh tổng hợp.
@@ -162,5 +162,24 @@ hai menu trong cả khung desktop/mobile bằng Chromium: 4/4 đạt, không có
 console. Phần `menuRegression` trong báo cáo ghi riêng lần kiểm tra chức năng
 này; ảnh tổng hợp và số đo bố cục giữ kết quả lần kiểm tra trước.
 
-Chưa đăng ký 80 lệnh lên bot thật, chưa gửi DM/poll thật và chưa chạy tải dài
-trên VPS. Cần token và server thử nghiệm để xác minh những phần này.
+## Kiểm tra v2.1.0 ngày 31/12/2026
+
+- `internal/game`: kiểm tra lượt bảo đảm khi quay lẻ hoặc giữa/cuối gói 10,
+  đặt lại bộ đếm khi trúng sớm, mảnh, thay đổi mức sao và giữ nguyên giá Scout.
+  Lỗi ghi hồ sơ hoàn tác cả bộ đếm, mảnh, ví, lịch sử quay và khóa giao dịch.
+  Kiểm tra bấm nâng sao đồng thời, hai buổi tập cạnh tranh, thiếu tiền, chọn
+  chỉ số thấp nhất và xác nhận qua 00:00 UTC+7.
+- `internal/store`: hồ sơ v2.0.x giữ số dư, tổng điểm, dữ liệu mở rộng, lịch sử,
+  khóa và kênh tin qua rollback, truy cập đồng thời, khởi động lại và khôi phục
+  snapshot. Thử cả lịch sử quá 10 đợt, bản ghi lỗi, thiếu `is_new` và phiên bản
+  hồ sơ mới hơn khả năng hỗ trợ.
+- `internal/bot`: phản hồi riêng, giới hạn 100 ký tự cho ID, tên dài/Unicode,
+  chọn đúng người sau khi thứ tự thay đổi, kiểm tra người bấm, mức sao và ngày
+  hiển thị; đối chiếu lịch sử và file xuất. Kiểm tra log khởi động chỉ ghi số
+  hồ sơ và trạng thái thiết lập. `internal/render` kiểm tra chữ tiếng Việt,
+  nhãn mảnh, bảo đảm và đủ 5 sao trên PNG.
+- Chromium ở 1.440, 1.024, 768, 390 và 320 px: 143 trạng thái mẫu mỗi độ rộng,
+  1.012 lượt chuyển bằng nút/menu mỗi độ rộng trong hai khung, không phát hiện
+  tràn ngang, lỗi console hoặc yêu cầu mạng. Luồng [20 bước](ui-task.json)
+  đạt ở 1.440 và 390 px. Dữ liệu mẫu tái tạo giống từng byte qua hai lần chạy.
+  Trang HTML mô phỏng nội dung; cần kiểm tra riêng trải nghiệm trên Discord.

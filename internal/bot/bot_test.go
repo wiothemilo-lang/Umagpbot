@@ -53,7 +53,7 @@ func click(b *Bot, id, uid, custom, message string) *Request {
 }
 func TestDefinitions(t *testing.T) {
 	defs := Definitions()
-	if len(defs) != 80 {
+	if len(defs) != 40+NewFeatureCount {
 		t.Fatal(len(defs))
 	}
 	features := map[int]bool{}
@@ -85,7 +85,7 @@ func TestDefinitions(t *testing.T) {
 			t.Fatal("admin registration", c.Name)
 		}
 	}
-	if len(features) != 40 {
+	if len(features) != NewFeatureCount {
 		t.Fatal(len(features))
 	}
 }

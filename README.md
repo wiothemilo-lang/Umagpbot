@@ -7,8 +7,22 @@
 [![Last commit](https://img.shields.io/github/last-commit/wiothemilo-lang/Umagpbot)](https://github.com/wiothemilo-lang/Umagpbot/commits/main)
 [![Issues](https://img.shields.io/github/issues/wiothemilo-lang/Umagpbot)](https://github.com/wiothemilo-lang/Umagpbot/issues)
 
-Bot Discord cộng đồng Umamusume, viết lại bằng Go với SQLite: **40 lệnh cũ +
-40 tính năng mới**, 7 nguồn tin, Gemini, ảnh Scout và mini-game.
+Bot Discord cộng đồng Umamusume, viết bằng Go với SQLite: **83 lệnh** gồm 40
+lệnh gốc và 43 lệnh bổ sung, 7 nguồn tin, Gemini, ảnh Scout và mini-game.
+
+**v2.1.0 · Bắt đầu trong Discord**
+
+1. Gõ `/uma-home` để xem ví và bộ sưu tập riêng của bạn.
+2. Mở `/uma-pity` để xem còn tối đa bao nhiêu lượt Scout trước khi nhận 3★.
+   Mỗi lượt giá 150 Carats. Nếu 59 lượt liền chưa có 3★, lượt thứ 60 chắc chắn có.
+3. Mở `/uma-shards` để xem mảnh nhận từ nhân vật trùng. `/uma-upgrade` lọc
+   những nhân vật đủ mảnh. Chọn tên và xem chi phí trước khi bấm **Nâng**.
+4. Trong `/uma-collection-list`, chọn nhân vật và chỉ số rồi bấm **Tập**.
+   Mỗi tài khoản tập một lần/ngày, giá 100 Carats. [Xem quy tắc](docs/FEATURES.md).
+
+Đang chạy v2.0.x? Sao lưu `data/` rồi dùng lại đúng SQLite và `.env` hiện tại.
+Bot tự bổ sung tiến độ cho từng hồ sơ khi được sử dụng, giữ số dư và tổng điểm.
+Xem [quy trình cập nhật](docs/OPERATIONS.md#nâng-cấp-từ-v20x-lên-v210) trước khi đổi phiên bản.
 
 Từ v2.0.3, `/bot-health` hiển thị trạng thái sao lưu hằng ngày và hạn mức
 Gemini của bạn. `/news-status` hiển thị kết quả gửi tổng hợp và sinh nhật.
@@ -69,7 +83,7 @@ khác nhau; các giao dịch mới trên SQLite không tự cập nhật ngượ
 
 ## Tính năng và vận hành
 
-- [Danh sách 40 tính năng mới và 40 lệnh cũ](docs/FEATURES.md)
+- [Danh sách 43 lệnh bổ sung và 40 lệnh gốc](docs/FEATURES.md)
 - [Bản xem trước giao diện tương tác](docs/ui-preview.html) — dữ liệu minh họa offline.
 - [Cấu hình, quyền, Docker, systemd, backup và giới hạn](docs/OPERATIONS.md)
 - [Deploy qua Git trên Meowlix / Pterodactyl](docs/PTERODACTYL.md)
@@ -98,8 +112,9 @@ khác nhau; các giao dịch mới trên SQLite không tự cập nhật ngượ
 ### Khác biệt và giới hạn cần biết
 
 - Bố cục ảnh Scout 3–4–3 được giữ; giao diện được vẽ lại bằng Go và chưa đối
-  chiếu tương đương pixel với Pillow. Font nhúng hỗ trợ tiếng Việt; chữ Nhật
-  trong ảnh có thể thiếu glyph. Embed Discord vẫn dùng font của Discord.
+  chiếu tương đương pixel với Pillow. Ảnh dùng Be Vietnam Pro Bold
+  ([SIL OFL 1.1](internal/render/fonts/OFL.txt), `--font-license`). Chữ Nhật
+  trong ảnh có thể thiếu ký tự. Embed Discord vẫn dùng font của Discord.
 - Backup chuyển sang SQLite snapshot bằng `VACUUM INTO`. Lịch sử giao dịch,
   nhiệm vụ và huấn luyện bắt đầu từ khi dùng bản Go.
 - Đua giữ màn hình đường đua, bước tiến ngẫu nhiên và thưởng x3; tiến trình
@@ -111,8 +126,8 @@ khác nhau; các giao dịch mới trên SQLite không tự cập nhật ngượ
   dùng được. AI có thể trả lời sai; chưa có kiểm chứng thực tế cho mọi câu quiz.
 - Nguồn X/Facebook và website bên ngoài có thể chặn truy cập hoặc đổi cấu trúc.
   RSS/HTML được kiểm thử bằng fixture; cần kiểm tra thêm khi chạy thật.
-- Kiểm thử cục bộ chưa bật bot Discord thật hoặc triển khai lên VPS. Cần token,
-  server thử nghiệm và thông tin máy chủ để xác minh hoạt động trực tiếp.
+- Kiểm thử cục bộ chạy ngoại tuyến. Sau mỗi lần cập nhật, xem `UmaGP ready`
+  trên host và kiểm tra phản hồi của `/uma-home` trong Discord.
 
 ## Kiểm thử
 

@@ -113,6 +113,7 @@ func (b *Bot) Open(ctx context.Context) error {
 	if _, err := b.Session.ApplicationCommandBulkOverwrite(b.Session.State.User.ID, b.Config.GuildID, commands, discordgo.WithContext(ctx)); err != nil {
 		return fmt.Errorf("đăng ký lệnh Discord thất bại: %w", err)
 	}
+	b.logStartupState(ctx, slog.Default())
 	b.wg.Add(1)
 	go func() { defer b.wg.Done(); b.background() }()
 	return nil

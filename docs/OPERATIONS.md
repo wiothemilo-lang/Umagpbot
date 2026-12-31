@@ -111,6 +111,33 @@ hãy xem Console.
   biên tập thất bại. Bộ đếm của bot, khoảng nghỉ và cache được đặt lại khi restart;
   hạn mức thực tế của Google phụ thuộc dự án và vẫn áp dụng sau khi restart.
 
+## Nâng cấp từ v2.0.x lên v2.1.0
+
+1. Dừng bot, sao lưu toàn bộ thư mục chứa SQLite, gồm cả các file `-wal`, `-shm`
+   nếu còn. Cất bản sao riêng ngoài thư mục xoay vòng của bot. Giữ nguyên `.env`
+   và đường dẫn `DB_PATH`. Không chạy `--import-legacy` trên database đang dùng.
+2. Chạy một bản v2.1.0. Xem `UmaGP SQLite state` để kiểm tra số hồ sơ, trạng thái
+   kênh tin, ping, thread và lịch gửi. Dòng này chỉ báo số lượng và tùy chọn,
+   không in ID. Nếu số hồ sơ thành 0 ngoài dự kiến, dừng và kiểm tra `DB_PATH`.
+3. Kiểm tra `UmaGP ready commands=83 new_features=43 version=2.1.0` và
+   `UmaGP SQLite snapshot verified` nếu đã bật sao lưu. Xem `/uma-home`,
+   `/uma-pity`, `/uma-shards`, `/uma-upgrade` và `/news-settings` trong Discord.
+   Chỉ mở bảng sẽ không tiêu Carats hoặc mảnh.
+
+Lần đầu đọc hồ sơ v2.0.x, bot xét các đợt Scout theo thứ tự ghi trong bảng
+`pulls`. Mảnh chỉ cấp cho lượt trùng có `is_new=false` và tên đã sở hữu.
+Lịch sử thiếu thông tin trùng vẫn có thể cho biết sao của lượt quay. Đợt lỗi
+hoặc lượt không xác định ngắt chuỗi bảo đảm. Chuỗi cũ dài từ 59 lượt được
+giới hạn ở 59 để lượt tiếp theo bảo đảm 3★. Các tổng cũ giữ nguyên. Bot chia
+điểm huấn luyện từng nhân vật vào 5 chỉ số và ghi `progression.version=1` cùng
+tiến độ trong một giao dịch, không phát lại khoản thu/chi hay sửa lịch sử.
+Nếu giao dịch thất bại, bot sẽ thử lại khi đọc hồ sơ lần sau.
+
+Khi cần quay lại v2.0.x, dừng bot và cất thêm bản sao trạng thái mới. Bản cũ
+có thể bỏ mất tiến độ khi ghi hồ sơ v2.1.0. Dùng bản sao tương ứng trước nâng
+cấp và đối soát riêng các giao dịch phát sinh sau thời điểm sao lưu. Không ghép
+file WAL/SHM của database hiện tại với snapshot được khôi phục.
+
 ## Backup và khôi phục
 
 Trong chế độ live, lúc khởi động và sau khi sang ngày mới theo UTC+7, bot tạo

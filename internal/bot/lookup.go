@@ -17,7 +17,7 @@ func (b *Bot) lookup(r *Request, name string) error {
 	case "uma-pool":
 		_ = b.Uma.Sync(r.Ctx, false)
 		count, at, problem := b.Uma.Status()
-		return r.Embed("Bể nhân vật Uma", fmt.Sprintf("Tổng %d • 3★: %d • 2★: %d • 1★: %d\nAPI có %d nhân vật • cập nhật: %s\n%s", len(b.Uma.All()), len(b.Uma.Pool()), len(domain.Pool2), len(domain.Pool1), count, at.In(domain.VN).Format(time.RFC3339), problem))
+		return r.Embed("Bể nhân vật Uma", fmt.Sprintf("Tổng %d • 3★: %d • 2★: %d • 1★: %d\nTỷ lệ thường: 3★ 3%% · 2★ 18%% · 1★ 79%%. Lượt cuối gói 10 luôn từ 2★ trở lên.\nNhận 3★ sau tối đa %d lượt. Xem tiến độ bằng /uma-pity.\nAPI có %d nhân vật • cập nhật: %s\n%s", len(b.Uma.All()), len(b.Uma.Pool()), len(domain.Pool2), len(domain.Pool1), domain.PityLimit, count, at.In(domain.VN).Format(time.RFC3339), problem))
 	case "uma-birthday":
 		now := time.Now().In(domain.VN)
 		month, day := int(r.Int("thang", int64(now.Month()))), int(r.Int("ngay", int64(now.Day())))
