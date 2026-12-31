@@ -10,7 +10,24 @@ function preview() {
   const get = id => document.getElementById(id);
   const fixtures = JSON.parse(get('fixtures').textContent);
   const state = get('state');
-  const example = fixtures['filter-upgrade'].components[1].components[0].options[0].value;
+  function validate(payload) {
+    if (payload?.embeds?.length !== 1 || typeof payload.embeds[0].title !== 'string') return false;
+    const panel = /^panel:(alice|bob):\d+:[a-z-]+:\d{1,5}:[\w.-]+$/;
+    return Array.isArray(payload.components) && payload.components.every(row =>
+      Array.isArray(row.components) && row.components.every(c =>
+        (c.type === 2 || c.type === 3) && panel.test(c.custom_id) && c.custom_id.length <= 100));
+  }
+  // Link each sample card to its menu option using the focus control's ID.
+  // The first card also has a shortcut in the toolbar, with an empty suffix.
+  const cardSuffix = new Map();
+  for (const [key, payload] of Object.entries(fixtures)) {
+    if (!validate(payload)) throw new Error('Invalid sample payload: ' + key);
+    if (key !== 'runner' && !key.startsWith('runner: ')) continue;
+    const focus = payload.components.flatMap(row => row.components).find(c => c.custom_id.includes(':focus:'));
+    const id = focus?.custom_id.split(':').at(-1).split('.')[1];
+    if (!id || cardSuffix.has(id)) throw new Error('Invalid sample card: ' + key);
+    cardSuffix.set(id, key.slice('runner'.length));
+  }
   const collection = (filter, page) => filter !== 'all' ? 'filter-' + filter : page ? 'collection-next' : 'collection';
   const help = (group, page) => group === 'start' ? 'help' : 'help-' + group + (page ? '-' + page : '');
   let back = 'collection';
@@ -54,7 +71,7 @@ function preview() {
 
   function destination(action, page, data, value) {
     const [filter, runner, focus] = data.split('.');
-    const suffix = id => id === example ? '' : '-' + id;
+    const suffix = id => cardSuffix.get(id);
     const raised = state.value.startsWith('raised-') ? 'raised-' : '';
     switch (action) {
       case 'collection': return runner || /^(raised-|runner|focus-|trained-)/.test(state.value) ? back : collection(filter, page);
@@ -81,7 +98,7 @@ function preview() {
       const target = destination(action, Number(page), data, item.value);
       draw(target);
       const root = get(client);
-      const sameMenu = item.tagName === 'SELECT' && root.querySelector('select[data-action="' + action + '"]');
+      const sameMenu = item.tagName === 'SELECT' && root.querySelector('select[data-action="' + CSS.escape(action) + '"]');
       const next = sameMenu || root.querySelector('[data-action="home"]') || root.querySelector('button:enabled');
       next?.focus({ preventScroll: true });
       root.querySelector('.embed').scrollIntoView({ block: 'nearest' });
@@ -108,8 +125,8 @@ function preview() {
   }
 
   function draw(key) {
+    if (!Object.hasOwn(fixtures, key)) throw new Error('Missing UI fixture: ' + key);
     const payload = fixtures[key];
-    if (!payload) throw new Error('Missing UI fixture: ' + key);
     state.querySelector('[data-current]')?.remove();
     if (![...state.options].some(o => o.value === key)) {
       const current = new Option(payload.embeds[0].title, key);

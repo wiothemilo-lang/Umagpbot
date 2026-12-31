@@ -528,7 +528,9 @@ func TestPanelPayloadFixtures(t *testing.T) {
 			t.Helper()
 			current = prefix + route
 			if runner != name {
-				current += "-" + characterID(runner)
+				// Use the sample name in the preview index for readable diffs.
+				// The controls inside the payload keep their real Discord IDs.
+				current += ": " + runner
 			}
 			v := characterView{filter: "all", expires: expires, focus: focus, notice: message}
 			if err := b.characterCard(request(b, current, "alice"), profile, runner, v); err != nil {
