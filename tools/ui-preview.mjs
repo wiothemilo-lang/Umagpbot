@@ -32,10 +32,16 @@ function preview() {
   const help = (group, page) => group === 'start' ? 'help' : 'help-' + group + (page ? '-' + page : '');
   let back = 'collection';
 
+  // Escape arbitrary Discord text at the DOM boundary. A Text node displays
+  // angle brackets and ampersands literally, including inside bold spans.
+  function escape(value) {
+    return document.createTextNode(String(value ?? ''));
+  }
+
   function element(tag, cls, text) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
-    if (text) node.textContent = text;
+    if (text) node.append(escape(text));
     return node;
   }
 
@@ -47,7 +53,7 @@ function preview() {
         const date = new Date(Number(token.split(':')[1]) * 1000);
         const time = date.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh'});
         out.append(element('span', 'timestamp', time + ' giờ Việt Nam'));
-      } else out.append(token);
+      } else out.append(escape(token));
     }
     return out;
   }
@@ -105,7 +111,7 @@ function preview() {
       get('notice').textContent = fixtures[target].embeds[0].title + ' · Đang xem dữ liệu mẫu.';
     };
     if (c.type === 2) {
-      item.textContent = c.label;
+      item.append(escape(c.label));
       item.dataset.style = c.style;
       item.onclick = navigate;
     } else {
