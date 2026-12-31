@@ -126,7 +126,8 @@ try {
             'Rendered artwork was redrawn in Go; pixel equivalence and Japanese font coverage remain unverified.'
         )
     }
-    $report | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath docs/validation-results.json -Encoding UTF8
+    $json = ($report | ConvertTo-Json -Depth 12) + [Environment]::NewLine
+    [IO.File]::WriteAllText((Join-Path $root 'docs/validation-results.json'), $json, [Text.UTF8Encoding]::new($false))
     Write-Output 'Offline validation complete. Discord and deployment have not been exercised.'
 }
 finally {

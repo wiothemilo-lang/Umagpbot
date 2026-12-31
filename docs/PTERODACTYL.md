@@ -27,7 +27,7 @@ vào quota 1 GB của panel.
 | Git Repo Address | `https://github.com/wiothemilo-lang/Umagpbot.git` |
 | Install Branch | `main` |
 | User Uploaded Files | Disabled (0) |
-| Auto Update | Disabled (0) trong giai đoạn thử |
+| Auto Update | Disabled (0); bật cho một lần Start khi chủ động cập nhật |
 | Main file | `index.js` |
 | Git Username / Git Access Token | Để trống cho repo public |
 | Additional / Uninstall Node packages | Để trống |
@@ -58,6 +58,20 @@ commit đã thêm launcher, giữ nguyên `.env`, `data/` và các file đang d�
 bot, backup dữ liệu rồi pull bản đã kiểm thử; launcher sẽ dùng asset tương ứng
 manifest của commit mới. Không dùng `git reset --hard` để xử lý thay đổi chưa rõ.
 
+**Cập nhật từ v2.0.2 hoặc v2.0.3 lên v2.1.0:**
+
+1. Kiểm tra GitHub Releases đã có `v2.1.0` và binary Linux. Dùng **Stop**,
+   chờ tiến trình dừng rồi nén đúng thư mục `data/` trong **Files**. Để bản nén
+   ngoài `data/` và tải về nơi riêng. Giữ các bản cũ, `.env`, JSON và cache.
+2. Trong **Startup**, bật **Auto Update**. Giữ `main`, `index.js`, Node.js 25
+   và **User Uploaded Files** tắt. Mở **Console**, bấm **Start** một lần.
+   Khi Git đã cập nhật, trả **Auto Update** về **Disabled**. Không cần restart
+   để lưu tùy chọn này. Nếu Git báo xung đột, giữ dữ liệu và kiểm tra trước khi tiếp tục.
+3. Xác nhận `mode=live`, `UmaGP SQLite state`, `UmaGP ready commands=83
+   new_features=43 version=2.1.0` và `UmaGP SQLite snapshot verified`. Lịch tin
+   lấy theo cấu hình SQLite hiện có. Dùng `/uma-home` và `/bot-health` để kiểm tra.
+   Xem [nâng cấp hồ sơ và khôi phục](OPERATIONS.md#nâng-cấp-từ-v20x-lên-v210).
+
 ## Chạy kiểm tra trước
 
 Mẫu `.env` đặt `UMAGP_MODE=check`. Trong chế độ này:
@@ -65,7 +79,7 @@ Mẫu `.env` đặt `UMAGP_MODE=check`. Trong chế độ này:
 - Cần mạng tới GitHub nếu chưa có binary đúng checksum trong cache.
 - Không đăng nhập Discord/Gemini, không đăng ký hoặc sửa slash command.
 - Chạy `--check` với database riêng `data/preflight.db`.
-- Thành công in registry 80 lệnh, 40 tính năng bổ sung và `UMAGP_CHECK_OK`.
+- Thành công in registry 83 lệnh, 43 tính năng bổ sung và `UMAGP_CHECK_OK`.
 - Tiến trình thoát với mã 0; panel trở về Offline là kết quả bình thường.
   Nếu panel tự khởi động lại tiến trình kiểm tra, dùng Stop.
 

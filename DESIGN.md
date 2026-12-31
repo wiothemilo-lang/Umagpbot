@@ -12,7 +12,13 @@ Không thêm website quản trị hoặc hiệu ứng chuyển động riêng.
 - `/uma-home` là điểm vào riêng tư. Ví, bộ sưu tập, trạng thái lượt và mục tiêu
   nằm trong các field có nhãn; nút ở ngay dưới kết quả.
 - Điểm danh là nút xanh lá; nhận thưởng là nút primary; điều hướng là secondary.
-  Nút chưa dùng được bị vô hiệu hóa. Thao tác không tự chi Carats.
+  Nút chưa dùng được bị vô hiệu hóa. Mở bảng và chọn chỉ số không chi Carats.
+- Thẻ nhân vật hiển thị số sao gốc và hiện tại, mảnh, tổng điểm và 5 chỉ số.
+  Nút **Nâng** ghi số mảnh và cấp đích. Nút **Tập** chỉ xuất hiện sau khi chọn
+  chỉ số và ghi rõ chi phí. Nút cũ bị từ chối khi cấp hoặc ngày tập đã thay đổi.
+- Ảnh PNG Scout dùng Be Vietnam Pro Bold, nhãn **MỚI**, **+n mảnh** và **Bảo đảm**.
+  Kết quả bằng chữ đi kèm để vẫn đọc được khi ảnh không tải. Thẻ sưu tập ưu tiên
+  nhân vật yêu thích, tiếp theo là số sao hiện tại, tối đa 6 thẻ.
 - Menu có placeholder và lựa chọn hiện tại. Danh sách tối đa 8 dòng/trang,
   có tổng số sau lọc, số trang và nút quay về. Trang ngoài phạm vi được co về
   trang hợp lệ khi dữ liệu thay đổi.
@@ -29,6 +35,8 @@ Không thêm website quản trị hoặc hiệu ứng chuyển động riêng.
 
 `docs/ui-preview.html` là bản xem trước offline từ payload Go trong
 `docs/ui-payloads.json`, gồm khung 360 px và khung máy tính, trạng thái trống,
-thành công, lỗi, menu và phân trang. Đây là trình mô phỏng để kiểm tra nội dung,
+thành công, lỗi, menu, phân trang, bảo đảm 3★, nâng sao và huấn luyện. Các mẫu
+minh họa dùng một mức tăng cố định, trở lại số liệu gốc khi quay về danh sách.
+Đây là trình mô phỏng để kiểm tra nội dung,
 không xác nhận bố cục pixel hoặc hành vi client Discord thật. Kiểm thử Go xác
 minh callback, quyền sở hữu, giao dịch và thay đổi dữ liệu.

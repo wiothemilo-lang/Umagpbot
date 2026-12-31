@@ -22,12 +22,25 @@ Chỉ đối chiếu database/snapshot vừa import, trước khi bot ghi giao d
 Hợp đồng JSON được trích một lần bằng AST từ 40 lệnh Python ở commit
 `646c77f`, trước khi bỏ mã Python. Nó lưu tên/thứ tự/kiểu/required của option,
 literal choices, cờ admin và SHA-256 của Git blob nguồn. Test kiểm tra cả
-80 lệnh và 40 feature ID; không phân tích cú pháp Python trong Go.
+83 lệnh và 43 feature ID; không phân tích cú pháp Python trong Go.
 `--verify-history` cần lịch sử Git đầy đủ; CI checkout `fetch-depth: 0`.
 
 Kết quả benchmark Python trong `docs/baseline.json` là hồ sơ lịch sử. Script
 cũ chỉ đo triển khai Python; việc đổi nó thành Go sẽ thay đổi đối tượng đo.
 Các benchmark Go được duy trì trong `internal/game` và `internal/render`.
+
+### Bản phát hành v2.1.0
+
+`tools/validate.ps1` lấy phiên bản từ `deploy/release.json`. Khi chuẩn bị bản mới
+trên Windows, truyền `-Version 2.1.0 -Race` trước khi cập nhật manifest. Script
+dùng `-trimpath -buildvcs=false`, cô lập thư mục chạy các lệnh SQLite, xuất
+`docs/validation-results.json` và tạo hai binary trong `dist/`. Đối chiếu SHA-256
+với artifact Linux của workflow `Node launcher` trước khi phát hành.
+
+Phông [Be Vietnam Pro Bold](https://github.com/google/fonts/tree/beb9d301cb48781efa4443109be639bd0615ab8c/ofl/bevietnampro)
+được nhúng nguyên bản kèm [giấy phép SIL OFL 1.1](../internal/render/fonts/OFL.txt).
+`--font-license` in giấy phép trước khi đọc cấu hình hoặc mở SQLite. Giữ nguyên
+định dạng tệp nhúng theo `.gitattributes` để tạo cùng binary trên Windows và Linux.
 
 ## Reviewer miễn phí
 
