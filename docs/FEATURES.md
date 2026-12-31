@@ -1,4 +1,68 @@
-# 83 lệnh Discord của UmaGP
+# 88 lệnh Discord của UmaGP
+
+## Tra cứu Internet
+
+Gõ `/ask-web` trong Discord, chọn lệnh của UmaGP rồi điền `cau_hoi`. Nhấn
+**Enter** để gửi. Cả `/ask-web` và `/web-search` chỉ hiển thị kết quả cho bạn.
+
+| Bạn cần | Cách nhập |
+| --- | --- |
+| Xem banner JP vừa tra | `/ask-web` → `cau_hoi`: **Banner JP nào đang mở?** |
+| Đọc tin của bản Global | `/ask-web` → `cau_hoi`: **Có thông báo sự kiện gì mới?** → `nguon`: **Global** |
+| Hỏi Gemini bằng từ khóa riêng | `/ask-web` → `cau_hoi`: **Đây là game thể loại gì?** → `tu_khoa`: **Umamusume Pretty Derby** |
+| Tóm tắt một bài | `/ask-web` → `cau_hoi`: **Tóm tắt bài này** → `link`: một URL HTTPS công khai. Để trống các ô khác. |
+| Chỉ lấy nguồn, không dùng Gemini | `/web-search` → `tu_khoa`: **Umamusume**. Chọn `nguon` nếu muốn giới hạn theo bản game. |
+
+Số **[1]** trong câu trả lời tương ứng với nút **Nguồn 1**. Khi tìm kiếm,
+Gemini nhận tiêu đề và đoạn trích. Bot kiểm tra số nguồn và đối chiếu câu trích
+với nguồn đó. Vẫn cần đọc bài gốc để xác nhận cách diễn giải. Nếu Gemini bận,
+hết lượt hoặc chưa đủ căn cứ, bot hiển thị các nguồn đã tìm được. Khi dùng
+`link`, bot chỉ hiển thị phần trả lời nếu Gemini xác nhận đọc đúng trang.
+
+**Tra cứu lúc** là giờ bot lấy dữ liệu (UTC+7). **Đăng** là ngày giờ xuất bản
+nếu nguồn cung cấp. Chỉ mục web có thể cập nhật chậm. Tin về một sự kiện có thể
+vẫn còn sau khi sự kiện kết thúc. Nếu tất cả thông báo trong kết quả đều đã
+đăng ít nhất 3 ngày, bot nhắc bạn kiểm tra thời hạn. `/uma-banner` lọc các
+banner JP theo giờ mở và đóng; `/uma-event` ưu tiên thông báo sự kiện Global.
+Tin JP có thể dùng bản dịch máy của Umapyoi. Khi đọc một link, Google có thể
+dùng bản đã lập chỉ mục. Các trang cần đăng nhập, bài trả phí và video YouTube
+không phù hợp với chế độ đọc link.
+
+**Chỉ nhập nội dung công khai.** Khi tìm web, Mwmbl và Wikipedia nhận từ khóa
+hoặc phần câu hỏi dùng làm từ khóa. Gemini nhận câu hỏi kèm đoạn trích hoặc
+link. Link tối đa 480 ký tự, không kèm đăng nhập, `?` hay `#`. Với Global/JP,
+bot tải thông báo Umapyoi rồi lọc trên máy chủ bot. `/ask` vẫn trả lời công khai;
+bot tự tra tin game cho câu hỏi về hiện tại, còn câu hỏi thời sự khác sẽ được
+hướng dẫn sang `/ask-web`.
+
+Các nút **Nguồn** dẫn đến bài gốc. Bot có thể bỏ thẻ HTML, rút ngắn đoạn
+trích và tóm tắt bằng tiếng Việt. [Kết quả Mwmbl](https://developer.mwmbl.org/terms/)
+dùng [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/);
+văn bản do cộng đồng Wikipedia đóng góp thường dùng
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Khi chia sẻ
+lại, hãy giữ tên nguồn, link bài và kiểm tra điều kiện của từng trang.
+
+## Đội hình và giải tuần
+
+1. Mở `/uma-team`, chọn lần lượt **Nước rút**, **Trung bình**, **Đường dài**
+   rồi bấm **Lưu đội hình**. Bạn cần 3 nhân vật khác nhau đã sở hữu. Nếu còn
+   thiếu, mở `/uma-gacha` để xem các lựa chọn Scout. Đổi đội hình miễn phí.
+2. Cả hai cùng lưu đội. Trong kênh server, gõ `/uma-pvp` và chọn `thanh_vien`.
+   Lời mời công khai đội của người mời. Đối thủ có 2 phút để bấm **Nhận lời**
+   hoặc **Từ chối** trong kênh. Người mời có thể **Hủy lời mời**. Khi nhận lời,
+   kết quả 3 chặng của cả hai đội hiện trong kênh. Nếu đội hình hoặc sức mạnh
+   đã đổi, hãy mời lại. Mỗi cặp đấu một lần mỗi ngày trong cùng server.
+3. Gõ `/uma-league` để xem 10 người dẫn đầu, hạng cá nhân và tối đa 5 trận
+   gần nhất của bạn. Bấm **Tuần trước** để xem kỳ trước. Mỗi server có bảng
+   riêng. Tuần bắt đầu lúc 00:00 thứ Hai, ngày mới lúc 00:00 giờ Việt Nam.
+
+Mỗi chặng ưu tiên lần lượt **Speed / Power**, **Power / Wisdom** và
+**Stamina / Guts**. Khi tính điểm, mỗi chỉ số được tính tối đa 20, điểm tập
+thật được giữ nguyên. Sức mạnh bằng hai lần số sao cộng phần nguyên của
+`(tổng 5 chỉ số + 2 × chỉ số chính + chỉ số phụ) / 2`. Mỗi bên cộng ngẫu nhiên
+0–20 điểm mỗi chặng. Cùng điểm thì cả hai không được cộng chặng thắng. Đội
+thắng nhiều chặng hơn nhận 3 điểm, đội thua 0. Hòa trận thì mỗi bên 1 điểm.
+Xếp hạng theo điểm, số trận thắng rồi hiệu số chặng. PvP không trừ Carats.
 
 ## Scout và huấn luyện trong v2.1.0
 
@@ -37,7 +101,7 @@ số, giữ nguyên tổng. Ví dụ 23 điểm thành 5, 5, 5, 4, 4. Lịch s�
 trong SQLite được tính một lần để cấp mảnh và khởi tạo bộ đếm bảo đảm. Chỉ có
 tổng lượt quay từ JSON cũ thì hai giá trị này bắt đầu từ 0.
 
-## 43 lệnh bổ sung
+## 48 lệnh bổ sung
 
 | # | Lệnh | Chức năng và giới hạn |
 | --- | --- | --- |
@@ -84,10 +148,15 @@ tổng lượt quay từ JSON cũ thì hai giá trị này bắt đầu từ 0.
 | 41 | `/uma-pity` | Số lượt Scout còn lại trước khi chắc chắn có 3★ và cách tính. |
 | 42 | `/uma-shards [ten_nhan_vat]` | Lọc nhân vật có mảnh hoặc xem tiến độ của một nhân vật đã sở hữu. |
 | 43 | `/uma-upgrade [ten_nhan_vat]` | Lọc nhân vật đủ mảnh hoặc xem trước chi phí của một nhân vật. Bấm nút để nâng sao. |
+| 44 | `/ask-web cau_hoi [tu_khoa] [link] [nguon]` | Hỏi Gemini có nguồn hoặc đọc bài HTTPS. Tối đa 800 ký tự cho câu hỏi. |
+| 45 | `/web-search tu_khoa [nguon]` | Tối đa 160 ký tự cho từ khóa, 5 nguồn mỗi lần. Không dùng lượt Gemini. |
+| 46 | `/uma-team [nuoc_rut] [trung_binh] [duong_dai]` | Mở menu riêng hoặc nhập đủ ba tên để lưu ngay. |
+| 47 | `/uma-pvp thanh_vien` | Mời thành viên trong server thi đấu. Không chọn chính mình hoặc bot. |
+| 48 | `/uma-league [tuan]` | Xem riêng bảng điểm tuần này hoặc tuần trước của server. |
 
 ## Tương tác mới
 
-- Các lệnh 31–43 trả phản hồi riêng tư. Poll vẫn cập nhật kết quả công khai tại
+- Các lệnh 31–46 và 48 trả phản hồi riêng tư. Poll vẫn cập nhật kết quả công khai tại
   tin gốc khi bỏ phiếu, đổi phiếu, rút phiếu hoặc đóng poll.
 - Bảng cá nhân, trợ giúp và danh sách được cập nhật ngay trên cùng message;
   nút/menu có kiểm tra chủ sở hữu và hết hạn sau 15 phút. Mở lại lệnh để tiếp tục.
@@ -98,11 +167,11 @@ tổng lượt quay từ JSON cũ thì hai giá trị này bắt đầu từ 0.
 
 - Carats là tiền ảo trong bot, không quy đổi tiền thật.
 - Thưởng nhiệm vụ: daily 200, Scout 300, quiz/đoán ảnh 200, work 150 Carats.
-- Điểm huấn luyện phục vụ bảng xếp hạng; không thay đổi xác suất Scout hoặc đua.
+- Điểm tập ảnh hưởng sức mạnh PvP và bảng xếp hạng. Xác suất Scout và `/uma-race` giữ nguyên.
 - Dữ liệu JSON từ Python không có lịch sử giao dịch/Scout chi tiết hay lịch sử chuỗi điểm
   danh. Các thống kê mới bắt đầu tích lũy từ bản Go.
 - Bình chọn và Giveaway tối đa 10.000 người; cuộc đua tối đa 500 người cược.
-- Tối đa 3 phiên chưa kết thúc cùng loại/người, ngoại trừ nhắc việc có mức 10.
+- Tối đa 3 phiên chưa kết thúc cùng loại/người, riêng nhắc việc có mức 10 và lời mời PvP có mức 1.
 - Phiên đã kết thúc được dọn sau 7 ngày; `/poll-results` chỉ có dữ liệu trong
   thời gian đó. Khóa chống xử lý trùng interaction được giữ 90 ngày.
 - Lịch nhắc, phiếu bình chọn, cược và Giveaway được lưu qua lần khởi động lại.

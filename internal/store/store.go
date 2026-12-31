@@ -45,6 +45,17 @@ CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,kind TEXT NOT NULL,owner
 CREATE INDEX IF NOT EXISTS sessions_due ON sessions(state,expires);
 CREATE INDEX IF NOT EXISTS sessions_owner_kind ON sessions(owner,kind,state);
 CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id TEXT NOT NULL,guild TEXT NOT NULL,body TEXT NOT NULL,at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS teams(
+ user_id TEXT PRIMARY KEY REFERENCES users(id), sprint TEXT NOT NULL, medium TEXT NOT NULL, long_run TEXT NOT NULL,
+ CHECK(sprint<>medium AND sprint<>long_run AND medium<>long_run)
+);
+CREATE TABLE IF NOT EXISTS league_matches(
+ id TEXT PRIMARY KEY, guild TEXT NOT NULL, week TEXT NOT NULL, day TEXT NOT NULL,
+ player_a TEXT NOT NULL, player_b TEXT NOT NULL, wins_a INTEGER NOT NULL, wins_b INTEGER NOT NULL, at INTEGER NOT NULL,
+ CHECK(player_a<player_b AND wins_a>=0 AND wins_b>=0 AND wins_a+wins_b<=3),
+ UNIQUE(guild,day,player_a,player_b)
+);
+CREATE INDEX IF NOT EXISTS league_week ON league_matches(guild,week,at DESC);
 `
 
 func Open(path string) (*Store, error) {

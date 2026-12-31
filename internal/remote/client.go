@@ -16,6 +16,25 @@ import (
 
 type Client struct{ HTTP *http.Client }
 
+// A generation can take longer than an ordinary download, especially while
+// Gemini retrieves a page. Reuse one connection pool per timeout policy.
+type serviceTransport struct {
+	*http.Transport
+	gemini *http.Transport
+}
+
+func (t *serviceTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.Header.Get("x-goog-api-key") != "" {
+		return t.gemini.RoundTrip(r)
+	}
+	return t.Transport.RoundTrip(r)
+}
+
+func (t *serviceTransport) CloseIdleConnections() {
+	t.Transport.CloseIdleConnections()
+	t.gemini.CloseIdleConnections()
+}
+
 func publicIP(ip net.IP) bool {
 	return ip.IsGlobalUnicast() && !ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast() && !ip.IsUnspecified()
 }
@@ -44,7 +63,9 @@ func New() *Client {
 		}
 		return nil, errors.New("không kết nối được dịch vụ")
 	}
-	return &Client{&http.Client{Transport: transport, Timeout: 20 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+	gemini := transport.Clone()
+	gemini.ResponseHeaderTimeout = generationTimeout
+	return &Client{&http.Client{Transport: &serviceTransport{transport, gemini}, Timeout: 20 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 5 {
 			return errors.New("quá nhiều chuyển hướng")
 		}
@@ -77,7 +98,19 @@ func (c *Client) Do(ctx context.Context, method, u string, body []byte, headers 
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	resp, err := c.HTTP.Do(req)
+	httpClient := c.HTTP
+	if req.Header.Get("x-goog-api-key") != "" {
+		// Gemini is reached only at its configured origin. Do not forward the
+		// credential or the question to any redirect destination.
+		if req.URL.Scheme != "https" || req.URL.Host != "generativelanguage.googleapis.com" {
+			return nil, "", errors.New("địa chỉ Gemini không hợp lệ")
+		}
+		isolated := *httpClient
+		isolated.Timeout = generationTimeout
+		isolated.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		httpClient = &isolated
+	}
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, "", ctx.Err()

@@ -7,10 +7,24 @@
 [![Last commit](https://img.shields.io/github/last-commit/wiothemilo-lang/Umagpbot)](https://github.com/wiothemilo-lang/Umagpbot/commits/main)
 [![Issues](https://img.shields.io/github/issues/wiothemilo-lang/Umagpbot)](https://github.com/wiothemilo-lang/Umagpbot/issues)
 
-Bot Discord cộng đồng Umamusume, viết bằng Go với SQLite: **83 lệnh** gồm 40
-lệnh gốc và 43 lệnh bổ sung, 7 nguồn tin, Gemini, ảnh Scout và mini-game.
+Bot Discord cộng đồng Umamusume, viết bằng Go với SQLite: **88 lệnh** gồm 40
+lệnh gốc và 48 lệnh bổ sung, 7 nguồn tin, Gemini, tra cứu web và giải đua tuần.
 
-**v2.1.0 · Bắt đầu trong Discord**
+**v2.2.0 · Bắt đầu trong Discord**
+
+Trong ô nhắn tin, gõ `/` rồi chọn lệnh của UmaGP. Chọn từng ô tham số, điền
+nội dung và nhấn **Enter**. Hai lệnh tra cứu dưới đây chỉ trả kết quả cho bạn.
+
+1. Gõ `/ask-web`, nhập **Banner JP nào đang mở?** vào `cau_hoi`. Gemini nhận
+   dữ liệu vừa tra và trả lời kèm số nguồn. Bấm **Nguồn 1** để đối chiếu **[1]**.
+2. Gõ `/web-search`, nhập **Umamusume** vào `tu_khoa` để xem tối đa 5 nguồn
+   mà không dùng lượt Gemini. Có thể chọn `nguon` là **Global** hoặc **JP**.
+3. Muốn đọc một bài cụ thể? Chọn `/ask-web`, nhập `cau_hoi` và `link` HTTPS
+   công khai. Chỉ gửi thông tin công khai. [Cách tra cứu và giới hạn](docs/FEATURES.md#tra-cứu-internet).
+4. Dùng `/uma-team` chọn và lưu 3 nhân vật. Khi cả hai có đội, gõ `/uma-pvp`
+   trong server và chọn đối thủ. Xem điểm bằng `/uma-league`. Đấu miễn phí.
+
+**Scout và huấn luyện**
 
 1. Gõ `/uma-home` để xem ví và bộ sưu tập riêng của bạn.
 2. Mở `/uma-pity` để xem còn tối đa bao nhiêu lượt Scout trước khi nhận 3★.
@@ -20,9 +34,9 @@ lệnh gốc và 43 lệnh bổ sung, 7 nguồn tin, Gemini, ảnh Scout và min
 4. Trong `/uma-collection-list`, chọn nhân vật và chỉ số rồi bấm **Tập**.
    Mỗi tài khoản tập một lần/ngày, giá 100 Carats. [Xem quy tắc](docs/FEATURES.md).
 
-Đang chạy v2.0.x? Sao lưu `data/` rồi dùng lại đúng SQLite và `.env` hiện tại.
-Bot tự bổ sung tiến độ cho từng hồ sơ khi được sử dụng, giữ số dư và tổng điểm.
-Xem [quy trình cập nhật](docs/OPERATIONS.md#nâng-cấp-từ-v20x-lên-v210) trước khi đổi phiên bản.
+Khi nâng cấp, sao lưu `data/` rồi dùng lại đúng SQLite và `.env` hiện tại.
+Bot tự thêm bảng đội hình và kết quả giải, giữ số dư và tổng điểm. Không cần
+thêm khóa tìm kiếm. Xem [quy trình cập nhật](docs/OPERATIONS.md#nâng-cấp-lên-v220).
 
 Từ v2.0.3, `/bot-health` hiển thị trạng thái sao lưu hằng ngày và hạn mức
 Gemini của bạn. `/news-status` hiển thị kết quả gửi tổng hợp và sinh nhật.
@@ -83,7 +97,7 @@ khác nhau; các giao dịch mới trên SQLite không tự cập nhật ngượ
 
 ## Tính năng và vận hành
 
-- [Danh sách 43 lệnh bổ sung và 40 lệnh gốc](docs/FEATURES.md)
+- [Danh sách 48 lệnh bổ sung và 40 lệnh gốc](docs/FEATURES.md)
 - [Bản xem trước giao diện tương tác](docs/ui-preview.html) — dữ liệu minh họa offline.
 - [Cấu hình, quyền, Docker, systemd, backup và giới hạn](docs/OPERATIONS.md)
 - [Deploy qua Git trên Meowlix / Pterodactyl](docs/PTERODACTYL.md)

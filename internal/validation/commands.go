@@ -82,7 +82,7 @@ func CheckCommands(raw []byte) (CompatibilityResult, error) {
 	if err = json.Unmarshal(raw, &registry); err != nil {
 		return result, errors.New("invalid command registry JSON")
 	}
-	const extra = 43
+	const extra = 48
 	if len(registry) != len(c.Commands)+extra {
 		return result, fmt.Errorf("expected %d commands, got %d", len(c.Commands)+extra, len(registry))
 	}

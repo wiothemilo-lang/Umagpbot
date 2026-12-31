@@ -12,6 +12,7 @@ import (
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/wiothemilo-lang/Umagpbot/internal/domain"
+	"github.com/wiothemilo-lang/Umagpbot/internal/game"
 	"github.com/wiothemilo-lang/Umagpbot/internal/store"
 )
 
@@ -184,7 +185,7 @@ func (b *Bot) finishSession(ctx context.Context, id string) (s domain.Session, e
 			rand.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
 			g.Winners = slices.Clone(pool[:min(max(0, g.Count), len(pool))])
 			s.Payload = store.Encode(g)
-		case "quiz", "guess", "poll", "announce":
+		case "quiz", "guess", "poll", "announce", "pvp":
 		default:
 			return errors.New("phiên không hỗ trợ kết thúc tự động")
 		}
@@ -209,6 +210,12 @@ func (b *Bot) updateSessionMessage(ctx context.Context, s domain.Session) error 
 	components := []discordgo.MessageComponent{}
 	var files []*discordgo.File
 	switch s.Kind {
+	case "pvp":
+		duel, err := store.Decode[game.Duel](s.Payload)
+		if err != nil {
+			return err
+		}
+		e, components = duelMessage(s, duel)
 	case "quiz", "guess":
 		q, err := store.Decode[Quiz](s.Payload)
 		if err != nil || q.Correct < 0 || q.Correct >= len(q.Options) {

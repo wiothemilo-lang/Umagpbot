@@ -306,6 +306,9 @@ func (b *Bot) publishSession(r *Request, s domain.Session, e *discordgo.MessageE
 		if s.Kind == "reminder" {
 			limit = 10
 		}
+		if s.Kind == "pvp" && n > 0 {
+			return errors.New("bạn đang có lời mời PvP. Hãy hủy lời mời đó hoặc đợi hết hạn rồi mời lại")
+		}
 		if n >= limit {
 			return fmt.Errorf("đang có tối đa %d phiên %s chưa kết thúc", limit, s.Kind)
 		}

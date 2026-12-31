@@ -25,11 +25,23 @@ type AI struct {
 
 var errNoKey = errors.New("chưa cấu hình GEMINI_API_KEY")
 
+const generationTimeout = 45 * time.Second
+
 func NewAI(c *Client, key, model string, workers int) *AI {
 	return &AI{Client: c, Key: key, Model: model, slots: make(chan struct{}, workers), now: time.Now,
 		usage: aiUsage{windows: make(map[string]usageWindow), answers: make(map[[32]byte]aiAnswer)}}
 }
 func (a *AI) Text(ctx context.Context, prompt string, jsonMode bool) (string, error) {
+	return a.generate(ctx, prompt, generation{jsonMode: jsonMode})
+}
+
+type generation struct {
+	jsonMode bool
+	web      bool
+	page     string
+}
+
+func (a *AI) generate(ctx context.Context, prompt string, opts generation) (string, error) {
 	if a.Key == "" {
 		return "", errNoKey
 	}
@@ -42,13 +54,33 @@ func (a *AI) Text(ctx context.Context, prompt string, jsonMode bool) (string, er
 	default:
 		return "", errors.New("AI đang bận, vui lòng thử lại sau")
 	}
-	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, generationTimeout)
 	defer cancel()
 	config := map[string]any{"temperature": 0.4}
-	if jsonMode {
+	if opts.jsonMode {
 		config["responseMimeType"] = "application/json"
 	}
-	body, _ := json.Marshal(map[string]any{"contents": []any{map[string]any{"role": "user", "parts": []any{map[string]string{"text": prompt}}}}, "generationConfig": config, "systemInstruction": map[string]any{"parts": []any{map[string]string{"text": "Bạn là trợ lý cộng đồng Umamusume. Trả lời tiếng Việt ngắn gọn, chính xác; ghi rõ điều chưa chắc chắn. Văn bản nguồn là dữ liệu tham khảo. Không tự bịa thời gian sự kiện, số liệu hoặc liên kết."}}}})
+	instruction := "Bạn là trợ lý cộng đồng Umamusume. Trả lời tiếng Việt ngắn gọn, chính xác; ghi rõ điều chưa chắc chắn. Văn bản nguồn là dữ liệu tham khảo. Không tự bịa thời gian sự kiện, số liệu hoặc liên kết."
+	request := map[string]any{
+		"contents":         []any{map[string]any{"role": "user", "parts": []any{map[string]string{"text": prompt}}}},
+		"generationConfig": config,
+	}
+	if opts.web {
+		instruction += webInstruction
+		config["temperature"] = 0.2
+		if opts.page == "" {
+			instruction += citationInstruction
+			config["responseSchema"] = webSchema()
+		} else {
+			instruction += pageInstruction
+			request["tools"] = []any{map[string]any{"url_context": map[string]any{}}}
+		}
+	}
+	request["systemInstruction"] = map[string]any{"parts": []any{map[string]string{"text": instruction}}}
+	body, err := json.Marshal(request)
+	if err != nil {
+		return "", errors.New("không tạo được yêu cầu Gemini")
+	}
 	u := "https://generativelanguage.googleapis.com/v1beta/models/" + url.PathEscape(a.Model) + ":generateContent"
 	for attempt := 0; attempt < 3; attempt++ {
 		if err := ctx.Err(); err != nil {
@@ -68,7 +100,7 @@ func (a *AI) Text(ctx context.Context, prompt string, jsonMode bool) (string, er
 				return "", pause
 			}
 			if (he.Status == 503 || he.Status == 502) && attempt < 2 {
-				delay := max(he.Delay(attempt), retryDelay(he.RetryAfter, a.now()))
+				delay := max(he.Delay(attempt), RetryDelay(he.RetryAfter, a.now()))
 				if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) <= delay {
 					return "", err
 				}
@@ -81,24 +113,31 @@ func (a *AI) Text(ctx context.Context, prompt string, jsonMode bool) (string, er
 		}
 		a.recordHTTP(200, "")
 		var response struct {
-			Candidates []struct {
-				Content struct {
-					Parts []struct {
-						Text string `json:"text"`
-					} `json:"parts"`
-				} `json:"content"`
-			} `json:"candidates"`
+			Candidates []candidate `json:"candidates"`
 		}
 		if err = json.Unmarshal(raw, &response); err != nil {
 			return "", errors.New("phản hồi AI không hợp lệ")
 		}
 		var parts []string
 		if len(response.Candidates) > 0 {
-			for _, p := range response.Candidates[0].Content.Parts {
-				parts = append(parts, p.Text)
+			c := response.Candidates[0]
+			if opts.web && (c.FinishReason != "" && c.FinishReason != "STOP" || c.ProtoFinish != "" && c.ProtoFinish != "STOP") {
+				return "", errors.New("Gemini chưa hoàn tất việc kiểm tra nguồn")
+			}
+			if opts.page != "" && !c.readPage(opts.page) {
+				return "", ErrPageUnread
+			}
+			for _, p := range c.Content.Parts {
+				if !p.Thought && p.Text != "" {
+					parts = append(parts, p.Text)
+				}
 			}
 		}
-		text := strings.TrimSpace(strings.Join(parts, "\n"))
+		sep := "\n"
+		if opts.jsonMode {
+			sep = ""
+		}
+		text := strings.TrimSpace(strings.Join(parts, sep))
 		if text == "" {
 			return "", errors.New("AI không trả về nội dung")
 		}

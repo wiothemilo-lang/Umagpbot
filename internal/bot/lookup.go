@@ -10,6 +10,7 @@ import (
 	"github.com/wiothemilo-lang/Umagpbot/internal/domain"
 	"github.com/wiothemilo-lang/Umagpbot/internal/game"
 	"github.com/wiothemilo-lang/Umagpbot/internal/remote"
+	"github.com/wiothemilo-lang/Umagpbot/internal/search"
 )
 
 func (b *Bot) lookup(r *Request, name string) error {
@@ -40,66 +41,44 @@ func (b *Bot) lookup(r *Request, name string) error {
 		_, err = r.Reply("", e, nil)
 		return err
 	case "uma-banner":
-		var lines []string
-		image := ""
-		success := false
-		for _, path := range []string{"gacha/current", "support/current"} {
-			items, err := b.Uma.Get(r.Ctx, path)
-			if err != nil {
-				continue
-			}
-			success = true
-			for i, item := range items {
-				if i >= 6 {
-					break
-				}
-				lines = append(lines, fmt.Sprintf("**%s**\n%s • kết thúc: %s", remote.Pick(item, "name", "title_en", "name_en", "title", "name_jp"), path, remote.Pick(item, "end_date", "end_time", "end")))
-				if image == "" {
-					image = remote.ImageURL(item)
-				}
-			}
+		item, err := b.Search.Banners(r.Ctx)
+		if errors.Is(err, search.ErrNoResults) {
+			return r.Embed("Banner JP", "Umapyoi chưa có banner trong thời gian mở. Dữ liệu có thể cập nhật chậm.")
 		}
-		if !success {
-			return errors.New("chưa lấy được banner từ API")
+		if err != nil {
+			return err
 		}
-		e := embed("Banner đang mở", game.List(lines))
-		if image != "" {
-			e.Image = &discordgo.MessageEmbedImage{URL: image}
+		e := embed("Banner đang mở · JP", webPlain(item.Excerpt, 3400)+"\n\nXem thông báo Global bằng `/ask-web` với nguồn **Global**.")
+		e.URL = item.URL
+		if item.Image != "" {
+			e.Image = &discordgo.MessageEmbedImage{URL: item.Image}
 		}
-		_, err := r.Reply("", e, nil)
+		e.Footer = &discordgo.MessageEmbedFooter{Text: "Umapyoi · Dữ liệu có thể cập nhật chậm · Giờ Việt Nam"}
+		_, err = r.Reply("", e, nil)
 		return err
 	case "uma-event":
-		items, err := b.Uma.Get(r.Ctx, "news/en/latest/32/")
+		report, err := b.Search.Search(r.Ctx, "Sự kiện", "Global")
+		if err == nil {
+			return replySources(r, "Thông báo sự kiện · Global", "Kiểm tra ngày mở và kết thúc trong từng thông báo.", report, true)
+		}
 		var lines []string
-		for _, item := range items {
-			title := remote.Pick(item, "title", "headline", "name_en", "name")
-			body := remote.Pick(item, "message", "body", "content", "summary", "text")
-			if eventText(title + " " + body) {
-				lines = append(lines, "**"+domain.Clip(title, 180)+"**\n"+domain.Clip(body, 350))
+		disabled, e := b.disabled(r.Ctx)
+		if e != nil {
+			return e
+		}
+		articles, e := b.Crawler.Fetch(r.Ctx, disabled, false, true)
+		if e != nil {
+			return err
+		}
+		for _, a := range articles {
+			if eventText(a.Title + " " + a.Body) {
+				lines = append(lines, fmt.Sprintf("[%s](%s)", plain(a.Title), a.URL))
 				if len(lines) == 6 {
 					break
 				}
 			}
 		}
-		if len(lines) == 0 {
-			disabled, e := b.disabled(r.Ctx)
-			if e != nil {
-				return e
-			}
-			articles, e := b.Crawler.Fetch(r.Ctx, disabled, false, true)
-			if e != nil && err != nil {
-				return e
-			}
-			for _, a := range articles {
-				if eventText(a.Title + " " + a.Body) {
-					lines = append(lines, fmt.Sprintf("[%s](%s)", domain.Clip(a.Title, 180), a.URL))
-					if len(lines) == 6 {
-						break
-					}
-				}
-			}
-		}
-		return r.Embed("Sự kiện và thông báo", game.List(lines))
+		return r.Embed("Sự kiện · nguồn tin dự phòng", game.List(lines))
 	}
 	if err := b.limited(r.User.ID, "ai", 10*time.Second); err != nil {
 		return err
@@ -141,6 +120,12 @@ func (b *Bot) lookup(r *Request, name string) error {
 	switch name {
 	case "ask":
 		prompt = r.String("cau_hoi", "")
+		if scope, timely := search.QueryIntent(prompt); timely {
+			if scope == "" {
+				return r.Embed("Cần tra cứu thông tin mới", "Dùng `/ask-web` để tìm nguồn trên Internet. Bạn có thể nhập từ khóa riêng hoặc một link HTTPS công khai. Chỉ bạn thấy câu trả lời.")
+			}
+			return b.askSources(r, prompt, prompt, scope)
+		}
 		title = prompt
 	case "uma-build":
 		title = "Hướng dẫn build " + r.String("ten_nhan_vat", "")

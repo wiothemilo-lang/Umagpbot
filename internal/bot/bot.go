@@ -21,6 +21,7 @@ import (
 	"github.com/wiothemilo-lang/Umagpbot/internal/news"
 	"github.com/wiothemilo-lang/Umagpbot/internal/remote"
 	"github.com/wiothemilo-lang/Umagpbot/internal/render"
+	"github.com/wiothemilo-lang/Umagpbot/internal/search"
 	"github.com/wiothemilo-lang/Umagpbot/internal/store"
 )
 
@@ -31,12 +32,15 @@ type Bot struct {
 	Game               *game.Service
 	Remote             *remote.Client
 	AI                 *remote.AI
+	Search             *search.Service
 	Uma                *remote.Uma
 	Crawler            *news.Crawler
 	Render             *render.Renderer
 	Started            time.Time
 	Ready              atomic.Bool
 	Requests, Failures atomic.Int64
+	webCited, webPages atomic.Int64
+	webFallbacks       atomic.Int64
 	interactionPause   interactionPause
 	monitor            healthMonitor
 	ctx                context.Context
@@ -79,6 +83,7 @@ func New(cfg config.Config, s *store.Store) (*Bot, error) {
 	b := &Bot{Config: cfg, Store: s, Session: session, Game: game.New(s), Remote: client, AI: remote.NewAI(client, cfg.GeminiKey, cfg.GeminiModel, cfg.AIWorkers), Uma: remote.NewUma(client), Crawler: news.New(client, cfg), Render: r, Started: time.Now(), ctx: ctx, cancel: cancel, ready: make(chan struct{}), work: make(chan struct{}, 32), cooldown: map[string]time.Time{}, defs: map[string]Definition{}}
 	b.imageJobs = make(chan struct{}, cfg.ImageWorkers)
 	b.AI.UserHourlyLimit = cfg.AIUserHourlyLimit
+	b.Search = search.New(client)
 	for _, d := range Definitions() {
 		b.defs[d.Command.Name] = d
 	}
@@ -338,6 +343,8 @@ func safeMessage(err error) string {
 }
 func (b *Bot) command(r *Request, name string) error {
 	switch name {
+	case "ask-web", "web-search":
+		return b.webCommand(r, name)
 	case "ask", "uma-profile", "uma-build", "uma-skill", "uma-translate", "uma-banner", "uma-event", "uma-birthday", "uma-pool":
 		return b.lookup(r, name)
 	case "daily", "uma-gacha", "uma-collection", "uma-race", "uma-guess", "uma-quiz", "uma-rank", "my-bookmarks", "admin-giveaway":

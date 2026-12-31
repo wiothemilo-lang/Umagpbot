@@ -21,6 +21,7 @@ import (
 	"github.com/bwmarrin/discordgo"
 	"github.com/wiothemilo-lang/Umagpbot/internal/domain"
 	"github.com/wiothemilo-lang/Umagpbot/internal/game"
+	"github.com/wiothemilo-lang/Umagpbot/internal/search"
 	"github.com/wiothemilo-lang/Umagpbot/internal/store"
 )
 
@@ -565,6 +566,80 @@ func TestPanelPayloadFixtures(t *testing.T) {
 		t.Fatal(err)
 	}
 	drawCards(raised, name, "raised-", upgradeNotice(1))
+	// A small roster lets the offline UI exercise every possible order without
+	// duplicating the game's ownership or scoring logic in JavaScript.
+	roster := []string{domain.Pool1[0], domain.Pool2[0], domain.Pool3[0]}
+	profile := domain.NewProfile()
+	profile.Owned = roster
+	profile.Training[roster[0]] = 20
+	seedRunner(t, b, "bob", profile)
+	var draft func([]string)
+	draft = func(names []string) {
+		current = "team-" + draftID(names)
+		if err := b.teamPanel(request(b, current, "bob"), 0, expires, names, ""); err != nil {
+			t.Fatal(err)
+		}
+		for _, n := range roster {
+			if !slices.Contains(names, n) {
+				draft(append(slices.Clone(names), n))
+			}
+		}
+	}
+	draft(nil)
+	for i, a := range roster {
+		for j, c := range roster {
+			if i == j {
+				continue
+			}
+			names := [3]string{a, roster[3-i-j], c}
+			current = "saved-" + draftID(names[:])
+			if err := b.saveTeam(request(b, current, "bob"), names, expires); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if _, err := b.Game.SaveTeam(ctx, "fixture-alice", "alice", [3]string(roster)); err != nil {
+		t.Fatal(err)
+	}
+	duel, err := b.Game.Challenge(ctx, "guild", "alice", "bob")
+	if err != nil {
+		t.Fatal(err)
+	}
+	duel.Wins = [2]int{2, 1}
+	for i := range game.Stages {
+		duel.Scores[0][i] = duel.Teams[0][i].Power + []int{16, 3, 18}[i]
+		duel.Scores[1][i] = duel.Teams[1][i].Power + []int{3, 19, 1}[i]
+	}
+	for _, state := range []string{"active", "completed", "declined", "cancelled", "closed"} {
+		current = "pvp-" + state
+		e, components := duelMessage(domain.Session{ID: "sample", Owner: "alice", State: state, Expires: b.Game.Now().Add(2 * time.Minute).Unix()}, duel)
+		if _, err := request(b, current, "alice").Reply("", e, components); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := b.Store.DB.Exec(`INSERT INTO league_matches VALUES('sample','guild','2026-12-28','2026-12-31','alice','bob',2,1,?)`, b.Game.Now().Unix()); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"current", "previous"} {
+		current = "league-" + key
+		if err := b.leaguePanel(request(b, current, "alice"), key == "previous", expires); err != nil {
+			t.Fatal(err)
+		}
+	}
+	report := search.Report{Checked: b.Game.Now(), Results: []search.Result{
+		{Title: "Umamusume: Pretty Derby", Excerpt: "Umamusume: Pretty Derby is a sports simulation game.", URL: "https://en.wikipedia.org/wiki/Umamusume:_Pretty_Derby", Provider: "Wikipedia EN"},
+		{Title: "Umamusume: Pretty Derby Official Website", Excerpt: "Official website for Umamusume: Pretty Derby.", URL: "https://umamusume.com/", Provider: "Mwmbl"},
+	}}
+	current = "web-search"
+	if err = replySources(request(b, current, "alice"), "Kết quả tìm kiếm", "Mở nguồn theo số bên dưới. Dùng `/ask-web` để hỏi Gemini về một trang.", report, true); err != nil {
+		t.Fatal(err)
+	}
+	current = "ask-web"
+	report.Results[0].Excerpt = "“sports simulation game”"
+	report.Results[1].Excerpt = ""
+	if err = replySources(request(b, current, "alice"), "Gemini · Tra cứu có nguồn", "Umamusume: Pretty Derby là trò chơi mô phỏng thể thao. **[1]**", report, true); err != nil {
+		t.Fatal(err)
+	}
 	if path := os.Getenv("UMAGP_UI_PREVIEW"); path != "" {
 		// One payload per line makes changes to individual cards reviewable.
 		var raw bytes.Buffer

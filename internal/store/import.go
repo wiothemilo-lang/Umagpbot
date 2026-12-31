@@ -59,7 +59,7 @@ func (s *Store) ImportLegacy(ctx context.Context, userPath, newsPath string) (Im
 	}
 	err := s.Transact(ctx, "legacy-import-v1", func(t *Tx) error {
 		var n int
-		for _, table := range []string{"users", "news", "settings", "sessions", "ledger", "feedback"} {
+		for _, table := range []string{"users", "news", "settings", "sessions", "ledger", "feedback", "teams", "league_matches"} {
 			if err := t.Row("SELECT COUNT(*) FROM " + table).Scan(&n); err != nil {
 				return err
 			}

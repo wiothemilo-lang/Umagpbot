@@ -1,7 +1,7 @@
 {
     "schema_version":  1,
-    "generated_at_utc":  "2026-12-31T01:59:31.0704737Z",
-    "base_commit":  "4d16cf9c7af148c670423264c33b73633c29eb1b",
+    "generated_at_utc":  "2026-12-31T04:45:31.0190212Z",
+    "base_commit":  "7176075067208a679dbf1428ac0697964eef1faa",
     "environment":  {
                         "go":  "go version go1.27.5 windows/amd64",
                         "os":  "windows",
@@ -14,23 +14,24 @@
                    "unit_tests":  "passed",
                    "package_results":  [
                                            "\tgithub.com/wiothemilo-lang/Umagpbot/cmd/umagpbot\t\tcoverage: 0.0% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/bot\t7.155s\tcoverage: 55.2% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/config\t1.736s\tcoverage: 85.3% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/domain\t1.730s\tcoverage: 80.0% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/game\t4.332s\tcoverage: 85.0% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/news\t2.350s\tcoverage: 43.2% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/remote\t2.918s\tcoverage: 61.9% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/render\t5.817s\tcoverage: 90.8% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/store\t4.915s\tcoverage: 77.5% of statements",
-                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/validation\t3.636s\tcoverage: 82.7% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/bot\t8.882s\tcoverage: 60.6% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/config\t2.179s\tcoverage: 85.3% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/domain\t1.931s\tcoverage: 80.0% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/game\t4.526s\tcoverage: 86.4% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/news\t2.460s\tcoverage: 43.2% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/remote\t2.772s\tcoverage: 68.7% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/render\t4.909s\tcoverage: 90.8% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/search\t4.190s\tcoverage: 88.2% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/store\t3.731s\tcoverage: 77.5% of statements",
+                                           "ok  \tgithub.com/wiothemilo-lang/Umagpbot/internal/validation\t3.863s\tcoverage: 82.7% of statements",
                                            "\tgithub.com/wiothemilo-lang/Umagpbot/tools/check-compatibility\t\tcoverage: 0.0% of statements",
                                            "\tgithub.com/wiothemilo-lang/Umagpbot/tools/verify-migration\t\tcoverage: 0.0% of statements"
                                        ],
-                   "statement_coverage":  "total:\t\t\t\t\t\t\t\t\t\t(statements)\t\t61.0%",
+                   "statement_coverage":  "total:\t\t\t\t\t\t\t\t\t\t(statements)\t\t66.6%",
                    "race_detector":  "passed",
                    "compatibility":  {
                                          "original_commands_matched":  40,
-                                         "new_commands":  43,
+                                         "new_commands":  48,
                                          "checks":  [
                                                         "names",
                                                         "option_order",
@@ -51,13 +52,13 @@
                                      "settings_preserved":  true
                                  },
                    "offline_check":  {
-                                         "commands":  83,
+                                         "commands":  88,
                                          "discord_token_configured":  false,
                                          "gemini_key_configured":  false,
                                          "mode":  "offline validation",
-                                         "new_features":  43,
+                                         "new_features":  48,
                                          "profiles":  4,
-                                         "version":  "2.1.0"
+                                         "version":  "2.2.0"
                                      },
                    "sqlite_snapshot":  {
                                            "integrity_check":  "ok",
@@ -77,21 +78,21 @@
     "artifacts":  [
                       {
                           "path":  "dist/umagpbot-windows-amd64.exe",
-                          "bytes":  16172032,
-                          "sha256":  "0b760d02b8c7777e5f01947a6db060a3f20c97dc3bd26e131acd368eff5512e0",
+                          "bytes":  16483840,
+                          "sha256":  "9920abeee05ce640b51154382f5830481eeb1b8023d607ee351b8f6e19709d71",
                           "build":  "passed",
                           "execution":  "offline commands exercised"
                       },
                       {
                           "path":  "dist/umagpbot-linux-amd64",
-                          "bytes":  15790240,
-                          "sha256":  "781cf1811415740bb319af706f11455a406da309814608032bd4498ff622425a",
+                          "bytes":  16097440,
+                          "sha256":  "47919beb50f07aaeae31d6c6209c85497b245119f6d0f3ce948eabcaa3f6b2fd",
                           "build":  "passed",
                           "execution":  "cross-build only; Linux runtime unverified"
                       }
                   ],
     "limitations":  [
-                        "Discord Gateway, commands, permissions and external APIs have not been tested live; credentials and a test server are required.",
+                        "This offline run does not contact Discord, Gemini or public search services. See docs/VALIDATION.md for separate public API checks.",
                         "Docker/container build and execution have not been verified; Docker is unavailable in this environment.",
                         "Linux executable is cross-built; Linux runtime and systemd deployment have not been verified.",
                         "This report covers local validation; consult the pull request for GitHub Actions results.",

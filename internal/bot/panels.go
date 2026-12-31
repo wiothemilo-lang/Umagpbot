@@ -85,6 +85,12 @@ func (b *Bot) panelComponent(r *Request) error {
 		return errors.New("bảng đã hết hạn; mở lại /uma-home")
 	}
 	switch p.view {
+	case "team", "pick", "save":
+		return b.teamAction(r, p)
+	case "league":
+		return b.leaguePanel(r, p.filter == "previous", p.expires)
+	case "webhelp":
+		return b.help(r, "web", 0, p.expires)
 	case "home":
 		return b.home(r, "")
 	case "pity":
@@ -208,6 +214,7 @@ func (b *Bot) home(r *Request, notice string) error {
 	components := []discordgo.MessageComponent{
 		discordgo.ActionsRow{Components: []discordgo.MessageComponent{daily, panelButton(r.User.ID, "work", "Làm việc", 0, "all", expires, !workReady), claim}},
 		discordgo.ActionsRow{Components: []discordgo.MessageComponent{panelButton(r.User.ID, "collection", "Bộ sưu tập", 0, "all", expires, false), panelButton(r.User.ID, "collection", "Mảnh nhân vật", 0, "shards", expires, false), panelButton(r.User.ID, "pity", "Bảo đảm 3★", 0, "all", expires, false)}},
+		discordgo.ActionsRow{Components: []discordgo.MessageComponent{panelButton(r.User.ID, "team", "Đội hình", 0, "start", expires, false), panelButton(r.User.ID, "league", "Giải tuần", 0, "current", expires, r.I.GuildID == ""), panelButton(r.User.ID, "webhelp", "Cách tìm trên web", 0, "web", expires, false)}},
 		discordgo.ActionsRow{Components: []discordgo.MessageComponent{panelButton(r.User.ID, "cooldowns", "Lịch hồi lượt", 0, "all", expires, false), panelButton(r.User.ID, "help", "Trợ giúp", 0, "start", expires, false), panelButton(r.User.ID, "home", "Làm mới", 0, "all", expires, false)}},
 	}
 	_, err = r.Reply("", e, components)
@@ -332,7 +339,13 @@ func helpGroup(d Definition) string {
 	if strings.HasPrefix(n, "news-") {
 		return "news"
 	}
-	if slices.Contains([]string{"ask", "uma-profile", "uma-banner", "uma-event", "uma-birthday", "uma-pool", "uma-build", "uma-skill", "uma-translate", "uma-search"}, n) {
+	if slices.Contains([]string{"ask", "ask-web", "web-search", "uma-event", "uma-banner"}, n) {
+		return "web"
+	}
+	if slices.Contains([]string{"uma-team", "uma-pvp", "uma-league"}, n) {
+		return "league"
+	}
+	if slices.Contains([]string{"uma-profile", "uma-birthday", "uma-pool", "uma-build", "uma-skill", "uma-translate", "uma-search"}, n) {
 		return "lookup"
 	}
 	if strings.HasPrefix(n, "poll") || strings.HasPrefix(n, "remind") || slices.Contains([]string{"feedback", "my-data", "bot-health", "my-bookmarks", "bookmark-remove"}, n) {
@@ -342,7 +355,7 @@ func helpGroup(d Definition) string {
 }
 
 func (b *Bot) help(r *Request, group string, page int, expires int64) error {
-	groups := []struct{ value, label string }{{"start", "Bắt đầu"}, {"play", "Hồ sơ và trò chơi"}, {"lookup", "Tra cứu nhân vật"}, {"community", "Tiện ích cộng đồng"}, {"news", "Tin tức"}}
+	groups := []struct{ value, label string }{{"start", "Bắt đầu"}, {"web", "Gemini và Internet"}, {"league", "Đội hình, PvP và giải tuần"}, {"play", "Hồ sơ và trò chơi"}, {"lookup", "Tra cứu nhân vật"}, {"community", "Tiện ích cộng đồng"}, {"news", "Tin tức"}}
 	if isAdmin(r.I) {
 		groups = append(groups, struct{ value, label string }{"admin", "Quản trị server"})
 	}
@@ -369,6 +382,12 @@ func (b *Bot) help(r *Request, group string, page int, expires int64) error {
 		var start, end int
 		start, end, page, pages = pageRange(len(lines), page)
 		lines = lines[start:end]
+		if group == "web" {
+			lines = append(lines, "**Thử ngay** · Gõ `/ask-web`, chọn `cau_hoi`, nhập **Banner JP nào đang mở?** rồi nhấn Enter. Để đọc một bài, chỉ điền câu hỏi và `link`.", "Chỉ gửi nội dung công khai. Khi tìm web, từ khóa hoặc một phần câu hỏi được gửi tới Mwmbl và Wikipedia. Thời điểm tra cứu khác với ngày đăng bài.")
+		}
+		if group == "league" {
+			lines = append(lines, "Mỗi người chọn 3 nhân vật khác nhau rồi lưu đội hình. Gõ `/uma-pvp` trong server và chọn đối thủ. Họ có 2 phút để nhận lời.", "Mỗi cặp đấu một lần mỗi ngày trong server. Thắng +3, hòa +1, thua 0 điểm. Giải mới bắt đầu lúc 00:00 thứ Hai giờ Việt Nam. Không tốn Carats.")
+		}
 	}
 	e := embed("Trợ giúp UmaGP", strings.Join(lines, "\n\n"))
 	e.Footer = &discordgo.MessageEmbedFooter{Text: fmt.Sprintf("Trang %d/%d · Lệnh quản trị chỉ hiện với quản trị viên", page+1, pages)}

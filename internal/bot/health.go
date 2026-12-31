@@ -106,6 +106,7 @@ func (b *Bot) dailyBackup(ctx context.Context, now time.Time) {
 func (b *Bot) maintenance(ctx context.Context, now time.Time) {
 	m := &b.monitor
 	b.AI.Prune()
+	b.Search.Prune()
 	status := b.AI.Status("")
 	cpu, ok := processCPU()
 	m.mu.Lock()
@@ -178,6 +179,8 @@ func (b *Bot) health(r *Request) error {
 	}
 	a := b.AI.Status(r.User.ID)
 	lines = append(lines, fmt.Sprintf("Yêu cầu Gemini: %d • Dùng lại kết quả: %d • HTTP 429: %d", b.AI.Requests.Load(), a.Hits, a.Limits))
+	lines = append(lines, fmt.Sprintf("Tra cứu web và tin game: %d • Dùng lại nguồn: %d • Chưa có kết quả: %d", b.Search.Requests.Load(), b.Search.Hits.Load(), b.Search.Empty.Load()))
+	lines = append(lines, fmt.Sprintf("Đã trả lời có trích dẫn: %d • Đọc link: %d • Trả nguồn dự phòng: %d", b.webCited.Load(), b.webPages.Load(), b.webFallbacks.Load()))
 	if b.AI.Key == "" {
 		lines = append(lines, "Gemini: chưa cấu hình")
 	} else if a.Limit > 0 {

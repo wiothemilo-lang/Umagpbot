@@ -115,11 +115,11 @@ func TestAI429SuppressesFanoutAndKeepsCache(t *testing.T) {
 	if got, err := a.Text(ctx, "resumed", false); err != nil || got != "ok" || calls.Load() != 5 {
 		t.Fatal(got, err, calls.Load())
 	}
-	if v := retryDelay(now.Add(time.Hour).Format(http.TimeFormat), now); v != time.Hour {
+	if v := RetryDelay(now.Add(time.Hour).Format(http.TimeFormat), now); v != time.Hour {
 		t.Fatal(v)
 	}
 	for _, header := range []string{"-1", "NaN", "+Inf", "1e60", "n/a"} {
-		if v := retryDelay(header, now); v != 0 {
+		if v := RetryDelay(header, now); v != 0 {
 			t.Fatal(header, v)
 		}
 	}

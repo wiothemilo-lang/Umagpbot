@@ -66,6 +66,12 @@ func (b *Bot) component(r *Request) error {
 			return errors.New("phiên này đã kết thúc")
 		}
 		switch session.Kind {
+		case "pvp":
+			verdict, err = b.Game.RespondDuel(t, &session, r.User.ID, index)
+			if err != nil {
+				return err
+			}
+			changed = true
 		case "quiz", "guess":
 			q, err := store.Decode[Quiz](session.Payload)
 			if err != nil {

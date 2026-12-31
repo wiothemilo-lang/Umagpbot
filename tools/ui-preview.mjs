@@ -15,7 +15,9 @@ function preview() {
     const panel = /^panel:(alice|bob):\d+:[a-z-]+:\d{1,5}:[\w.-]+$/;
     return Array.isArray(payload.components) && payload.components.every(row =>
       Array.isArray(row.components) && row.components.every(c =>
-        (c.type === 2 || c.type === 3) && panel.test(c.custom_id) && c.custom_id.length <= 100));
+        (c.type === 2 && c.style === 5 && !c.custom_id && /^https:\/\//.test(c.url)) ||
+        (c.type === 2 && /^pvp:sample:[012]$/.test(c.custom_id)) ||
+        ((c.type === 2 || c.type === 3) && panel.test(c.custom_id) && c.custom_id.length <= 100)));
   }
   // Link each sample card to its menu option using the focus control's ID.
   // The first card also has a shortcut in the toolbar, with an empty suffix.
@@ -47,8 +49,10 @@ function preview() {
 
   function richText(cls, text = '') {
     const out = element('div', cls);
-    for (const token of text.split(/(\*\*[^*]+\*\*|<t:\d+:R>)/g)) {
+    for (const token of text.split(/(\*\*[^*]+\*\*|<t:\d+:R>|<@(?:alice|bob)>|`[^`]+`)/g)) {
       if (token.startsWith('**') && token.endsWith('**')) out.append(element('b', '', token.slice(2, -2)));
+      else if (/^<@(?:alice|bob)>$/.test(token)) out.append(element('span', 'timestamp', token.slice(1, -1)));
+      else if (token.startsWith('`') && token.endsWith('`')) out.append(element('code', '', token.slice(1, -1)));
       else if (/^<t:\d+:R>$/.test(token)) {
         const date = new Date(Number(token.split(':')[1]) * 1000);
         const time = date.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh'});
@@ -80,6 +84,12 @@ function preview() {
     const suffix = id => cardSuffix.get(id);
     const raised = state.value.startsWith('raised-') ? 'raised-' : '';
     switch (action) {
+      case 'webhelp': return 'help-web';
+      case 'league': return 'league-' + filter;
+      case 'team': return 'team-' + data;
+      case 'pick': return 'team-' + (data === 'start' ? '' : data + '.') + value;
+      case 'save': return 'saved-' + data;
+      case 'pvp': return 'pvp-' + ['completed', 'declined', 'cancelled'][page];
       case 'collection': return runner || /^(raised-|runner|focus-|trained-)/.test(state.value) ? back : collection(filter, page);
       case 'collection-filter': return state.value === 'empty' ? 'empty' : collection(value, 0);
       case 'runner': back = state.value; return 'runner' + suffix(value);
@@ -94,7 +104,16 @@ function preview() {
   }
 
   function control(c, client) {
-    const [, , , action, page, data] = c.custom_id.split(':');
+    if (c.style === 5) {
+      const button = element('button', '', c.label + ' ↗');
+      button.dataset.action = 'source';
+      button.dataset.filter = c.label;
+      button.dataset.page = '0';
+      button.onclick = () => { get('notice').textContent = 'Nguồn mẫu (ngoại tuyến): ' + c.url; };
+      return button;
+    }
+    const [, , , action, page, data] = c.custom_id.startsWith('pvp:')
+      ? ['', '', '', 'pvp', c.custom_id.split(':')[2], 'sample'] : c.custom_id.split(':');
     const item = element(c.type === 2 ? 'button' : 'select');
     item.dataset.action = action;
     item.dataset.page = page;
@@ -143,7 +162,7 @@ function preview() {
     get('payload').textContent = JSON.stringify(payload, null, 2);
     for (const id of ['desktop', 'mobile']) {
       const head = element('div', 'message-head', 'UmaGP');
-      head.append(element('span', 'private', 'Chỉ bạn có thể thấy tin này'));
+      head.append(element('span', 'private', key.startsWith('pvp-') ? 'Hiển thị trong kênh' : 'Chỉ bạn có thể thấy tin này'));
       const root = get(id);
       root.replaceChildren(head, ...payload.embeds.map(embed));
       for (const row of payload.components ?? []) {
@@ -189,9 +208,11 @@ summary{cursor:pointer;min-height:44px;padding:10px 0}pre{white-space:pre-wrap;w
 @media(prefers-reduced-motion:reduce){button:active{transform:none}}
 </style></head><body><main>
 <h1>Giao diện tương tác UmaGP</h1>
-<p>Thử xem mảnh, nâng sao hoặc tập một chỉ số. Mỗi màn hình dùng dữ liệu mẫu từ bot. Khi quay về danh sách, bạn sẽ thấy số liệu ban đầu. Bản xem trước chạy ngoại tuyến và không trừ Carats thật.</p>
+<p>Thử chọn đội hình, nhận lời đua hoặc xem câu trả lời có nguồn. Dữ liệu mẫu được đặt lại khi mở lại bảng. Bản xem trước chạy ngoại tuyến, không gọi Gemini hoặc trừ Carats.</p>
 <div class="toolbar"><label for="state">Màn hình và trạng thái<select id="state">
 <option value="home">Bảng cá nhân</option><option value="pity">Bảo đảm 3★</option><option value="collection">Bộ sưu tập</option>
+<option value="ask-web">Gemini trả lời có nguồn</option><option value="web-search">Kết quả tìm trên web</option><option value="help-web">Hướng dẫn tra cứu</option>
+<option value="team-start">Chọn đội hình</option><option value="pvp-active">Lời mời đua</option><option value="pvp-completed">Kết quả đua</option><option value="league-current">Giải tuần</option>
 <option value="filter-shards">Mảnh nhân vật</option><option value="filter-upgrade">Đủ mảnh nâng sao</option><option value="runner">Thẻ nhân vật</option>
 <option value="raised-runner">Đã nâng sao</option><option value="focus-Speed">Chọn chỉ số Speed</option><option value="trained-Speed">Đã tập Speed</option>
 <option value="success">Đã nhận thưởng</option><option value="work">Đã làm việc</option><option value="error">Lỗi và cách xử lý</option>

@@ -7,7 +7,7 @@ HTML/RSS. Không cần token và không gửi tin tới Discord.
 
 Các nhóm kiểm tra gồm:
 
-- Registry có 83 tên lệnh duy nhất, 43 mã tính năng bổ sung, option bắt buộc đúng
+- Registry có 88 tên lệnh duy nhất, 48 mã tính năng bổ sung, option bắt buộc đúng
   thứ tự và default permission cho quản trị viên.
 - Transaction rollback, khóa chống interaction trùng, chặn âm/vượt số dư;
   30 daily đồng thời chỉ một lần nhận; 30 Scout x10 đồng thời không chi quá số dư.
@@ -24,7 +24,7 @@ Các nhóm kiểm tra gồm:
 - RSS/HTML và ID tin tương thích, Unicode normalization và lọc trùng.
 - PNG hợp lệ và kích thước 1/10 Scout, collection, ảnh đoán; cache gradient.
 - Bảng cá nhân cập nhật message gốc; kiểm tra người sở hữu, hết hạn, menu, lọc,
-  phân trang và mốc 00:00 UTC+7. Lệnh 31–43 đều có kiểm tra đường xử lý.
+  phân trang và mốc 00:00 UTC+7. Lệnh 31–48 đều có kiểm tra đường xử lý.
 - 30 yêu cầu nhận mọi thưởng đồng thời chỉ một transaction thành công; overflow
   rollback cả số dư, cờ nhận thưởng và từng dòng ledger. Mục tiêu không chi tiền.
 - Sửa nhắc việc kiểm tra chủ sở hữu, trạng thái và deadline; worker không gửi
@@ -183,3 +183,39 @@ này; ảnh tổng hợp và số đo bố cục giữ kết quả lần kiểm 
   tràn ngang, lỗi console hoặc yêu cầu mạng. Luồng [20 bước](ui-task.json)
   đạt ở 1.440 và 390 px. Dữ liệu mẫu tái tạo giống từng byte qua hai lần chạy.
   Trang HTML mô phỏng nội dung; cần kiểm tra riêng trải nghiệm trên Discord.
+
+## Kiểm tra v2.2.0 ngày 31/12/2026
+
+- `internal/search`: kiểm tra bộ lọc Việt/Anh, tên nhân vật trong thông báo dài,
+  kết quả web và danh sách nhân vật trên banner. Truy vấn “Umamusume Gold Ship”
+  loại được bài chỉ nói về Gold City. Phân biệt Global và JP, ngày đăng và
+  khoảng thời gian mở banner. Kiểm tra
+  từng nguồn khi bị giới hạn HTTP 429, quá dung lượng hoặc chuyển hướng, gộp
+  yêu cầu trùng, hủy tác vụ và giới hạn số lượt tìm đồng thời. `Live` bỏ qua
+  cache; `/web-search` giữ nguyên thời điểm tra cứu khi dùng lại nguồn.
+- `internal/remote` và `internal/bot`: mô phỏng Gemini, URL Context và Discord.
+  Kiểm tra câu trả lời riêng tư, nút mở nguồn, số nguồn và đoạn trích khớp,
+  từ chối metadata thiếu/sai trang, lỗi mô hình, hết lượt, thời hạn, giới hạn
+  Embed, thông báo cũ và cách trả nguồn dự phòng. Kiểm tra `/ask` không gửi
+  câu hỏi tới chỉ mục web. Không dùng thông tin đăng nhập trong các bài này.
+- `internal/game` và `internal/bot`: kiểm tra chọn 3 nhân vật, quyền sở hữu,
+  đội hình đổi giữa lúc mời và nhận, hết hạn, từ chối, hủy và nhận lời đồng thời.
+  Kiểm tra hai lời mời ngược chiều, lỗi ghi phiên, lỗi Discord khi gửi lời mời
+  và khi sửa tin sau trận. Xác nhận mỗi cặp chỉ có một kết quả/ngày/server,
+  không trừ Carats. Đối chiếu điểm, hiệu số, đồng hạng, top 10, 5 trận gần nhất,
+  đổi tuần theo UTC+7, khôi phục snapshot và khởi động lại.
+- Lần kiểm tra công khai lúc 11:39 UTC+7 với `GOMAXPROCS=2`, `GOMEMLIMIT=512MiB`:
+  hai truy vấn web (Umamusume, Hà Nội) và hai truy vấn tin (Global, JP) đều có
+  5 kết quả. API banner trả 4 banner JP trong thời gian mở. Các nguồn gồm Mwmbl,
+  Wikipedia Việt/Anh và Umapyoi; kết quả có thể thay đổi theo thời điểm và IP.
+  Để chạy lại: `UMAGP_TEST_PUBLIC_SEARCH=1 go test ./internal/search -run TestPublicSearchLive -count=1 -v`
+  trong shell POSIX. Bài này không gọi Gemini hoặc Discord.
+- Trên bản sao SQLite của host, `--check` tạo `teams`, `league_matches` và
+  chỉ mục `league_week`. Đối chiếu toàn bộ bản ghi của 10 bảng cũ theo thứ tự
+  khóa, kiểm tra `integrity_check`, `foreign_key_check` và đọc lại hồ sơ sau
+  khi đóng rồi mở lại database. Các bảng cũ và cấu hình không đổi. Kiểm thử
+  dùng thư mục tạm, không mở trực tiếp hoặc ghi đè database đang hoạt động.
+- Chromium ở 1.440, 1.024, 768, 390 và 320 px: 175 trạng thái, 1.192 lượt
+  tương tác mỗi độ rộng. Luồng bàn phím, chọn đội, nhận lời, chuyển tuần và mở
+  nguồn trong bản xem trước đều đạt. Không phát hiện tràn ngang, lỗi console
+  hoặc yêu cầu mạng. Kết quả trên ứng dụng Discord cần kiểm tra riêng.

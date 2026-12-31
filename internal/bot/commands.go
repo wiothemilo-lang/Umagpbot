@@ -3,9 +3,10 @@ package bot
 import (
 	"github.com/bwmarrin/discordgo"
 	"github.com/wiothemilo-lang/Umagpbot/internal/domain"
+	"github.com/wiothemilo-lang/Umagpbot/internal/search"
 )
 
-const NewFeatureCount = 43
+const NewFeatureCount = 48
 
 type Definition struct {
 	Command        *discordgo.ApplicationCommand
@@ -18,6 +19,11 @@ func option(t discordgo.ApplicationCommandOptionType, name, description string, 
 }
 func text(name, desc string, required bool) *discordgo.ApplicationCommandOption {
 	return option(discordgo.ApplicationCommandOptionString, name, desc, required)
+}
+func boundedText(name, desc string, required bool, limit int) *discordgo.ApplicationCommandOption {
+	o := text(name, desc, required)
+	o.MaxLength = limit
+	return o
 }
 func number(name, desc string, required bool) *discordgo.ApplicationCommandOption {
 	return option(discordgo.ApplicationCommandOptionInteger, name, desc, required)
@@ -61,9 +67,9 @@ func Definitions() []Definition {
 		}
 		defs = append(defs, Definition{c, admin, private, feature})
 	}
-	add("ask", "Hỏi đáp Gemini AI về Umamusume", false, false, 0, text("cau_hoi", "Câu hỏi của bạn", true))
+	add("ask", "Hỏi Gemini về Uma, tự tra tin gần đây. Dùng /ask-web để tìm trên web hoặc đọc link", false, false, 0, text("cau_hoi", "Câu hỏi của bạn · câu trả lời hiện trong kênh", true))
 	add("uma-profile", "Tra cứu hồ sơ nhân vật kèm ảnh", false, false, 0, text("ten_nhan_vat", "Tên nhân vật", true))
-	add("uma-banner", "Xem banner Trainee và Support đang mở", false, false, 0)
+	add("uma-banner", "Xem banner nhân vật và Support đang mở ở JP, kèm giờ kết thúc tại Việt Nam", false, false, 0)
 	add("uma-event", "Xem các sự kiện và thông báo mới", false, false, 0)
 	add("uma-birthday", "Tra sinh nhật nhân vật, mặc định hôm nay", false, false, 0, number("ngay", "Ngày (1–31)", false), number("thang", "Tháng (1–12)", false))
 	add("uma-pool", "Xem bể nhân vật và trạng thái đồng bộ", false, false, 0)
@@ -148,5 +154,18 @@ func Definitions() []Definition {
 	add("uma-pity", "Xem còn tối đa bao nhiêu lượt Scout để nhận nhân vật 3★", false, true, 41)
 	add("uma-shards", "Xem mảnh nhân vật và những ai đã đủ mảnh để nâng sao", false, true, 42, text("ten_nhan_vat", "Tên nhân vật; bỏ trống để xem tất cả nhân vật có mảnh", false))
 	add("uma-upgrade", "Xem trước chi phí nâng sao bằng mảnh và xác nhận bằng nút", false, true, 43, text("ten_nhan_vat", "Tên nhân vật; bỏ trống để xem các nhân vật đủ mảnh", false))
+	scope := func() *discordgo.ApplicationCommandOption {
+		return choices(text("nguon", "web: tìm trên Internet · Global hoặc JP: thông báo game theo máy chủ", false), "web", "Global", "JP")
+	}
+	add("ask-web", "Hỏi Gemini kèm nguồn và giờ tra cứu hoặc đọc một trang HTTPS. Chỉ bạn thấy kết quả", false, true, 44,
+		boundedText("cau_hoi", "Chỉ nhập nội dung công khai. Nếu bỏ trống từ khóa, bot có thể tìm bằng câu hỏi này", true, search.MaxQuestion),
+		boundedText("tu_khoa", "Từ khóa gửi tới Mwmbl và Wikipedia khi tìm web, ví dụ Umamusume Pretty Derby", false, search.MaxKeywords),
+		boundedText("link", "Một bài viết HTTPS công khai để Gemini đọc. Bỏ trống từ khóa và nguồn khi dùng link", false, 480), scope())
+	add("web-search", "Tìm tối đa 5 nguồn trên web hoặc tin game, không dùng lượt Gemini", false, true, 45,
+		boundedText("tu_khoa", "Từ khóa công khai để tìm trên Mwmbl và Wikipedia hoặc tra tin game", true, search.MaxKeywords), scope())
+	add("uma-team", "Xem hoặc đổi đội hình 3 nhân vật. Có thể chọn bằng menu hoặc nhập đủ 3 tên", false, true, 46,
+		text("nuoc_rut", "Chặng 1 · ưu tiên Speed và Power", false), text("trung_binh", "Chặng 2 · ưu tiên Power và Wisdom", false), text("duong_dai", "Chặng 3 · ưu tiên Stamina và Guts", false))
+	add("uma-pvp", "Mời một thành viên đua 3 chặng tính điểm giải tuần. Cả hai phải có đội hình", false, false, 47, member(true))
+	add("uma-league", "Xem bảng xếp hạng và các trận của bạn trong giải tuần của server", false, true, 48, choices(text("tuan", "Mặc định là tuần này, tính từ thứ Hai lúc 00:00 giờ Việt Nam", false), "này", "trước"))
 	return defs
 }

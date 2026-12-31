@@ -15,6 +15,12 @@ import (
 
 func (b *Bot) feature(r *Request, name string) error {
 	switch name {
+	case "uma-team":
+		return b.teamCommand(r)
+	case "uma-pvp":
+		return b.challenge(r)
+	case "uma-league":
+		return b.leaguePanel(r, r.String("tuan", "này") == "trước", time.Now().Add(panelLifetime).Unix())
 	case "uma-pity":
 		return b.pityPanel(r, time.Now().Add(panelLifetime).Unix())
 	case "uma-shards", "uma-upgrade":
@@ -222,11 +228,27 @@ func (b *Bot) feature(r *Request, name string) error {
 				pulls[i] = json.RawMessage(`null`)
 			}
 		}
-		raw, err := json.MarshalIndent(map[string]any{"user_id": id, "profile": p, "recent_ledger": ledger, "recent_pulls": pulls, "exported_at": time.Now().UTC()}, "", "  ")
+		data := map[string]any{"user_id": id, "profile": p, "recent_ledger": ledger, "recent_pulls": pulls, "exported_at": time.Now().UTC()}
+		if team, err := b.Game.Team(r.Ctx, id); err == nil {
+			data["team"] = team
+		} else if !errors.Is(err, domain.ErrNotFound) {
+			return err
+		}
+		if r.I.GuildID != "" {
+			league, err := b.Game.League(r.Ctx, r.I.GuildID, id, false)
+			if err != nil {
+				return err
+			}
+			if league.Personal.User != "" {
+				data["league_this_week"] = league.Personal
+				data["league_start"] = domain.Date(league.Start)
+			}
+		}
+		raw, err := json.MarshalIndent(data, "", "  ")
 		if err != nil {
 			return err
 		}
-		_, err = r.Reply("Hồ sơ, 20 giao dịch và 10 đợt Scout gần nhất của bạn.", nil, nil, file("my-umagp-data.json", raw))
+		_, err = r.Reply("Hồ sơ, đội hình và điểm tuần nếu có, 20 giao dịch và 10 đợt Scout gần nhất của bạn.", nil, nil, file("my-umagp-data.json", raw))
 		return err
 	case "uma-favorite", "uma-wishlist":
 		if query := r.String("ten_nhan_vat", ""); query != "" {
