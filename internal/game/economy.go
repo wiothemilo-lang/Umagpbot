@@ -55,6 +55,10 @@ func Star(roll float64, lastOfTen bool) int {
 	return 1
 }
 func (g *Service) Roll(ctx context.Context, key, id string, n int, pool3 []string) (pulls []domain.Pull, p domain.Profile, err error) {
+	return g.roll(ctx, key, id, n, pool3, rand.Float64, rand.IntN)
+}
+
+func (g *Service) roll(ctx context.Context, key, id string, n int, pool3 []string, random func() float64, pick func(int) int) (pulls []domain.Pull, p domain.Profile, err error) {
 	if n != 1 && n != 10 {
 		return nil, p, errors.New("số lượt phải là 1 hoặc 10")
 	}
@@ -70,8 +74,13 @@ func (g *Service) Roll(ctx context.Context, key, id string, n int, pool3 []strin
 		if e = t.Change(id, &p, -int64(n)*150, "Scout"); e != nil {
 			return e
 		}
+		now := g.Now()
 		for i := 0; i < n; i++ {
-			stars := Star(rand.Float64(), n == 10 && i == 9)
+			guaranteed := p.Pity >= domain.PityLimit-1
+			stars := 3
+			if !guaranteed {
+				stars = Star(random(), n == 10 && i == 9)
+			}
 			pool := domain.Pool1
 			if stars == 2 {
 				pool = domain.Pool2
@@ -80,21 +89,25 @@ func (g *Service) Roll(ctx context.Context, key, id string, n int, pool3 []strin
 				pool = pool3
 				p.SSRCount++
 			}
-			name := pool[rand.IntN(len(pool))]
+			name := pool[pick(len(pool))]
 			fresh := !slices.Contains(p.Owned, name)
 			if fresh {
 				p.Owned = append(p.Owned, name)
 			}
-			pulls = append(pulls, domain.Pull{Name: name, Stars: stars, New: fresh})
+			shards := p.CreditPull(name, stars, fresh)
+			pulls = append(pulls, domain.Pull{Name: name, Stars: stars, New: fresh, Shards: shards, Guaranteed: guaranteed})
 		}
 		slices.Sort(p.Owned)
 		p.Pulls += n
-		p.Progress(g.Now(), "scout", n)
-		if _, e = t.Exec("INSERT INTO pulls(user_id,payload,at) VALUES(?,?,?)", id, string(store.Encode(pulls)), g.Now().Unix()); e != nil {
+		p.Progress(now, "scout", n)
+		if _, e = t.Exec("INSERT INTO pulls(user_id,payload,at) VALUES(?,?,?)", id, string(store.Encode(pulls)), now.Unix()); e != nil {
 			return e
 		}
 		return t.SaveUser(id, p)
 	})
+	if err != nil {
+		return nil, domain.Profile{}, err
+	}
 	return
 }
 func (g *Service) Transfer(ctx context.Context, key, from, to string, amount int64) error {
@@ -198,29 +211,6 @@ func (g *Service) Claim(ctx context.Context, key, id, questID string) (reward in
 		if e = t.Change(id, &p, reward, "Nhiệm vụ "+quest.ID); e != nil {
 			return e
 		}
-		return t.SaveUser(id, p)
-	})
-	return
-}
-func (g *Service) Train(ctx context.Context, key, id, name string) (points int, err error) {
-	points = 1 + rand.IntN(10)
-	err = g.Store.Transact(ctx, key, func(t *store.Tx) error {
-		p, e := t.User(id)
-		if e != nil {
-			return e
-		}
-		n, ok := domain.FindName(p.Owned, name)
-		if !ok {
-			return errors.New("bạn chưa sở hữu nhân vật này")
-		}
-		if p.LastTrain == domain.Date(g.Now()) {
-			return errors.New("mỗi ngày huấn luyện được một lần")
-		}
-		if e = t.Change(id, &p, -100, "Huấn luyện "+n); e != nil {
-			return e
-		}
-		p.LastTrain = domain.Date(g.Now())
-		p.Training[n] += points
 		return t.SaveUser(id, p)
 	})
 	return

@@ -47,23 +47,24 @@ type Bookmark struct {
 }
 
 type Profile struct {
-	Carats      int64           `json:"carats"`
-	Pulls       int             `json:"pulls"`
-	SSRCount    int             `json:"ssr_count"`
-	LastDaily   string          `json:"last_daily"`
-	QuizScore   int             `json:"quiz_score"`
-	QuizPlayed  int             `json:"quiz_played"`
-	Bookmarks   []Bookmark      `json:"bookmarks"`
-	Owned       []string        `json:"owned_chars"`
-	Streak      int             `json:"streak"`
-	BestStreak  int             `json:"best_streak"`
-	Favorites   []string        `json:"favorites"`
-	Wishlist    []string        `json:"wishlist"`
-	Inventory   []string        `json:"inventory"`
-	Title       string          `json:"title"`
-	LastWork    int64           `json:"last_work"`
-	LastTrain   string          `json:"last_train"`
-	Training    map[string]int  `json:"training"`
+	Carats      int64          `json:"carats"`
+	Pulls       int            `json:"pulls"`
+	SSRCount    int            `json:"ssr_count"`
+	LastDaily   string         `json:"last_daily"`
+	QuizScore   int            `json:"quiz_score"`
+	QuizPlayed  int            `json:"quiz_played"`
+	Bookmarks   []Bookmark     `json:"bookmarks"`
+	Owned       []string       `json:"owned_chars"`
+	Streak      int            `json:"streak"`
+	BestStreak  int            `json:"best_streak"`
+	Favorites   []string       `json:"favorites"`
+	Wishlist    []string       `json:"wishlist"`
+	Inventory   []string       `json:"inventory"`
+	Title       string         `json:"title"`
+	LastWork    int64          `json:"last_work"`
+	LastTrain   string         `json:"last_train"`
+	Training    map[string]int `json:"training"`
+	Progression `json:"progression"`
 	QuestDate   string          `json:"quest_date"`
 	Quest       map[string]int  `json:"quest_progress"`
 	Claimed     map[string]bool `json:"quest_claimed"`
@@ -75,6 +76,7 @@ func (p *Profile) Init() {
 	if p.Training == nil {
 		p.Training = map[string]int{}
 	}
+	p.Progression.init(p.Training)
 	if p.Quest == nil {
 		p.Quest = map[string]int{}
 	}
@@ -138,9 +140,11 @@ type ShopItem struct {
 var Shop = []ShopItem{{"title-rookie", "Tân binh Tracen", 1000}, {"title-trainer", "Huấn luyện viên", 5000}, {"title-champion", "Nhà vô địch", 15000}, {"title-collector", "Nhà sưu tập", 8000}, {"title-rainbow", "Người săn cầu vồng", 12000}}
 
 type Pull struct {
-	Name  string `json:"name"`
-	Stars int    `json:"stars"`
-	New   bool   `json:"is_new"`
+	Name       string `json:"name"`
+	Stars      int    `json:"stars"`
+	New        bool   `json:"is_new"`
+	Shards     int    `json:"shards,omitempty"`
+	Guaranteed bool   `json:"guaranteed,omitempty"`
 }
 type Article struct {
 	ID        string    `json:"id"`

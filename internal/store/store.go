@@ -111,9 +111,20 @@ func (t *Tx) User(id string) (domain.Profile, error) {
 		return domain.Profile{}, err
 	}
 	var p domain.Profile
-	err = json.Unmarshal([]byte(raw), &p)
+	if err := json.Unmarshal([]byte(raw), &p); err != nil {
+		return domain.Profile{}, err
+	}
+	legacy := p.Progression.Version == 0
 	p.Init()
-	return p, err
+	if p.Progression.Version != domain.ProgressionVersion {
+		return domain.Profile{}, errors.New("phiên bản hồ sơ không tương thích")
+	}
+	if legacy {
+		if err := t.creditHistory(id, &p); err != nil {
+			return domain.Profile{}, err
+		}
+	}
+	return p, nil
 }
 func (t *Tx) SaveUser(id string, p domain.Profile) error {
 	if p.Carats < 0 {
