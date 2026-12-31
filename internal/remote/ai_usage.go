@@ -124,7 +124,8 @@ func (a *AI) reserve(ctx context.Context, retry bool) error {
 	return nil
 }
 
-func retryDelay(header string, now time.Time) time.Duration {
+// RetryDelay handles both Retry-After formats and fractional seconds.
+func RetryDelay(header string, now time.Time) time.Duration {
 	if d, err := http.ParseTime(header); err == nil {
 		return max(0, d.Sub(now))
 	}
@@ -141,7 +142,7 @@ func (a *AI) recordHTTP(status int, retryAfter string) error {
 	now := a.now()
 	if status == http.StatusTooManyRequests {
 		u.limits++
-		delay := retryDelay(retryAfter, now)
+		delay := RetryDelay(retryAfter, now)
 		if delay == 0 {
 			delay = min(15*time.Minute, time.Minute<<min(4, u.consecutive))
 		}

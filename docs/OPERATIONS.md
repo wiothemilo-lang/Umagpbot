@@ -111,18 +111,49 @@ hãy xem Console.
   biên tập thất bại. Bộ đếm của bot, khoảng nghỉ và cache được đặt lại khi restart;
   hạn mức thực tế của Google phụ thuộc dự án và vẫn áp dụng sau khi restart.
 
-## Nâng cấp từ v2.0.x lên v2.1.0
+### Tra cứu Internet với Gemini Free Tier
+
+- Giữ nguyên model và khóa Gemini hiện có. Tính năng này dùng nguồn công khai
+  [Mwmbl](https://developer.mwmbl.org/), Wikipedia Việt/Anh và Umapyoi. Không
+  bật thanh toán hoặc gọi công cụ Google Search Grounding. [URL Context](https://ai.google.dev/gemini-api/docs/generate-content/url-context)
+  do Gemini thực hiện, có thể dùng bản đã lập chỉ mục và phụ thuộc vào quyền truy
+  cập của model cũng như trang đích. Bot không tự tải URL người dùng nhập hay đi
+  theo các liên kết kết quả. Xem [bảng giá của Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite#pricing).
+- `/ask-web` và phần tra tin mới của `/ask` dùng lượt Gemini như bình thường,
+  luôn tra mới, không dùng lại câu trả lời đã lưu. `/web-search` không gọi AI.
+  Khi tìm web, bot có thể dùng lại nguồn trong 60 giây, tối đa 64 truy vấn
+  trong RAM, giữ nguyên giờ lấy dữ liệu. Tin Global/JP luôn truy vấn lại.
+- Tối đa 3 lượt tìm đồng thời, 10 giây mỗi lượt, tối đa 2 MiB mỗi nguồn.
+  Sau khi nhận nguồn, bot dành tối đa 45 giây cho Gemini, gồm cả lần thử lại.
+  Mỗi người chờ 10 giây giữa hai `/web-search`. `/ask-web` dùng chung thời gian
+  chờ và hạn mức với lệnh AI. Mwmbl có hạn mức riêng theo IP, có thể dùng chung
+  với người khác trên host. Nếu một nguồn lỗi, bot vẫn dùng nguồn còn lại và
+  ghi tên nguồn lỗi. `/bot-health` đếm riêng số phản hồi có trích dẫn, đọc link
+  và trả nguồn dự phòng đã gửi được từ lần khởi động gần nhất. Lần gửi thành
+  công đầu tiên của từng chế độ Gemini có xác nhận trong Console, không kèm tên
+  người hỏi, câu hỏi, câu trả lời hay URL.
+- Khi kiểm tra trên host, dùng `/web-search tu_khoa:Umamusume` trước. Sau đó
+  thử `/ask-web cau_hoi:Banner JP nào đang mở?`. Đối chiếu kết quả với nguồn
+  và ngày đăng. Nếu hết quota, vẫn có thể mở nguồn trực tiếp.
+
+## Nâng cấp lên v2.2.0
 
 1. Dừng bot, sao lưu toàn bộ thư mục chứa SQLite, gồm cả các file `-wal`, `-shm`
    nếu còn. Cất bản sao riêng ngoài thư mục xoay vòng của bot. Giữ nguyên `.env`
    và đường dẫn `DB_PATH`. Không chạy `--import-legacy` trên database đang dùng.
-2. Chạy một bản v2.1.0. Xem `UmaGP SQLite state` để kiểm tra số hồ sơ, trạng thái
+2. Chạy một bản v2.2.0. Xem `UmaGP SQLite state` để kiểm tra số hồ sơ, trạng thái
    kênh tin, ping, thread và lịch gửi. Dòng này chỉ báo số lượng và tùy chọn,
    không in ID. Nếu số hồ sơ thành 0 ngoài dự kiến, dừng và kiểm tra `DB_PATH`.
-3. Kiểm tra `UmaGP ready commands=83 new_features=43 version=2.1.0` và
+3. Kiểm tra `UmaGP ready commands=88 new_features=48 version=2.2.0` và
    `UmaGP SQLite snapshot verified` nếu đã bật sao lưu. Xem `/uma-home`,
    `/uma-pity`, `/uma-shards`, `/uma-upgrade` và `/news-settings` trong Discord.
-   Chỉ mở bảng sẽ không tiêu Carats hoặc mảnh.
+    Chỉ mở bảng sẽ không tiêu Carats hoặc mảnh.
+
+Khi nâng lên v2.2.0, bot thêm `teams` và `league_matches` trong SQLite khi mở database.
+Không nhập lại JSON, không phải đổi biến môi trường. Đội hình dùng chung theo
+tài khoản; trận và điểm tách theo server. Bảng xếp hạng tuần lấy từ lịch sử trận,
+không cần chạy tác vụ xóa điểm. Nếu bản sao tự động của hôm nay đã có, bot
+kiểm tra lại file đó, không thay thế nó bằng trạng thái mới trong cùng ngày.
 
 Lần đầu đọc hồ sơ v2.0.x, bot xét các đợt Scout theo thứ tự ghi trong bảng
 `pulls`. Mảnh chỉ cấp cho lượt trùng có `is_new=false` và tên đã sở hữu.
