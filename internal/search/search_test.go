@@ -51,6 +51,33 @@ func TestNamedGameNewsIncludesMatchingPassage(t *testing.T) {
 	}
 }
 
+func TestNamedRunnerInWebResultsAndPickups(t *testing.T) {
+	ctx := context.Background()
+	s := mock(func(r *http.Request) (*http.Response, error) {
+		switch r.URL.Host {
+		case "api.mwmbl.org":
+			return reply(fmt.Sprintf(`{"results":[{"title":"Umamusume Gold City","content":"New outfit","url":"https://example.com/city"},{"title":"Umamusume roster","content":"%s Gold Ship is featured.","url":"https://example.com/ship"}]}`, strings.Repeat("猫", maxExcerpt+1))), nil
+		case "en.wikipedia.org":
+			return reply(`{"pages":[{"key":"Gold_City","title":"Gold City","excerpt":"Umamusume"}]}`), nil
+		case "umapyoi.net":
+			if r.URL.Path == "/api/v1/gacha/current" {
+				return reply(`[{"id":1,"card_type":"Outfit","start_date":1,"end_date":253402300799,"pickups":[{"chara_data":{"name_en":"Gold City"}},{"chara_data":{"name_en":"Gold Ship"}}]}]`), nil
+			}
+			return reply(`[]`), nil
+		}
+		return nil, errors.New("unknown provider")
+	})
+	for _, tc := range []struct{ query, scope string }{{"Umamusume Gold Ship", "web"}, {"Banner JP Gold Ship hôm nay", "JP"}} {
+		r, err := s.Live(ctx, tc.query, tc.scope)
+		if err != nil || len(r.Results) != 1 || !strings.Contains(r.Results[0].Excerpt, "Gold Ship") || strings.Contains(r.Results[0].Excerpt, "Gold City") {
+			t.Fatal(tc, r, err)
+		}
+	}
+	if _, err := s.Live(ctx, "Banner JP Special Week", "JP"); !errors.Is(err, ErrNoResults) {
+		t.Fatal("an unrelated active banner was offered as evidence", err)
+	}
+}
+
 func TestSearchSubjectMatch(t *testing.T) {
 	for _, tc := range []struct {
 		q, text string

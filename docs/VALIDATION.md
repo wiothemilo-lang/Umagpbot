@@ -187,7 +187,9 @@ này; ảnh tổng hợp và số đo bố cục giữ kết quả lần kiểm 
 ## Kiểm tra v2.2.0 ngày 31/12/2026
 
 - `internal/search`: kiểm tra bộ lọc Việt/Anh, tên nhân vật trong thông báo dài,
-  phân biệt Global và JP, ngày đăng và khoảng thời gian mở banner. Kiểm tra
+  kết quả web và danh sách nhân vật trên banner. Truy vấn “Umamusume Gold Ship”
+  loại được bài chỉ nói về Gold City. Phân biệt Global và JP, ngày đăng và
+  khoảng thời gian mở banner. Kiểm tra
   từng nguồn khi bị giới hạn HTTP 429, quá dung lượng hoặc chuyển hướng, gộp
   yêu cầu trùng, hủy tác vụ và giới hạn số lượt tìm đồng thời. `Live` bỏ qua
   cache; `/web-search` giữ nguyên thời điểm tra cứu khi dùng lại nguồn.
@@ -202,12 +204,17 @@ này; ảnh tổng hợp và số đo bố cục giữ kết quả lần kiểm 
   và khi sửa tin sau trận. Xác nhận mỗi cặp chỉ có một kết quả/ngày/server,
   không trừ Carats. Đối chiếu điểm, hiệu số, đồng hạng, top 10, 5 trận gần nhất,
   đổi tuần theo UTC+7, khôi phục snapshot và khởi động lại.
-- Lần kiểm tra công khai lúc 11:22 UTC+7 với `GOMAXPROCS=2`, `GOMEMLIMIT=512MiB`:
+- Lần kiểm tra công khai lúc 11:39 UTC+7 với `GOMAXPROCS=2`, `GOMEMLIMIT=512MiB`:
   hai truy vấn web (Umamusume, Hà Nội) và hai truy vấn tin (Global, JP) đều có
   5 kết quả. API banner trả 4 banner JP trong thời gian mở. Các nguồn gồm Mwmbl,
   Wikipedia Việt/Anh và Umapyoi; kết quả có thể thay đổi theo thời điểm và IP.
   Để chạy lại: `UMAGP_TEST_PUBLIC_SEARCH=1 go test ./internal/search -run TestPublicSearchLive -count=1 -v`
   trong shell POSIX. Bài này không gọi Gemini hoặc Discord.
+- Trên bản sao SQLite của host, `--check` tạo `teams`, `league_matches` và
+  chỉ mục `league_week`. Đối chiếu toàn bộ bản ghi của 10 bảng cũ theo thứ tự
+  khóa, kiểm tra `integrity_check`, `foreign_key_check` và đọc lại hồ sơ sau
+  khi đóng rồi mở lại database. Các bảng cũ và cấu hình không đổi. Kiểm thử
+  dùng thư mục tạm, không mở trực tiếp hoặc ghi đè database đang hoạt động.
 - Chromium ở 1.440, 1.024, 768, 390 và 320 px: 175 trạng thái, 1.192 lượt
   tương tác mỗi độ rộng. Luồng bàn phím, chọn đội, nhận lời, chuyển tuần và mở
   nguồn trong bản xem trước đều đạt. Không phát hiện tràn ngang, lỗi console

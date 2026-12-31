@@ -209,7 +209,10 @@ func (s *Service) lookup(ctx context.Context, q, scope string) Report {
 	}
 	// Interleave providers deterministically, preserving each provider's rank.
 	seen := map[string]bool{}
-	words := topic(q)
+	var match func(string) bool
+	if scope == "web" {
+		match = subjectFilter(normalized(q), false)
+	}
 	for n := 0; n < 32 && len(r.Results) < MaxResults; n++ {
 		for _, b := range batches {
 			if b.err != nil || n >= len(b.items) {
@@ -221,8 +224,8 @@ func (s *Service) lookup(ctx context.Context, q, scope string) Report {
 				continue
 			}
 			item.Title = domain.Clip(item.Title, 140)
-			item.Excerpt = domain.Clip(item.Excerpt, maxExcerpt)
-			if scope == "web" && !relevant(words, item.Title+" "+item.Excerpt) {
+			item.Excerpt = domain.Clip(matchingExcerpt(item.Title, item.Excerpt, match), maxExcerpt)
+			if item.Excerpt == "" {
 				continue
 			}
 			item.URL = link

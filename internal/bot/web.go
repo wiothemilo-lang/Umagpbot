@@ -201,6 +201,12 @@ func replySources(r *Request, title, description string, report search.Report, s
 		u, _ := url.Parse(link)
 		label := fmt.Sprintf("[%d] %s", i+1, webPlain(item.Title, 115))
 		value := item.Provider + " · " + u.Hostname()
+		switch item.Provider {
+		case "Mwmbl":
+			value += " · CC BY-NC-SA 4.0"
+		case "Wikipedia EN", "Wikipedia VI":
+			value += " · CC BY-SA 4.0"
+		}
 		if !item.Published.IsZero() {
 			value += " · Đăng " + item.Published.In(domain.VN).Format("02/01/2006 15:04")
 		}

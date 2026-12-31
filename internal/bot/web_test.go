@@ -107,6 +107,9 @@ func TestAskWebFromInteractionToCitedReply(t *testing.T) {
 		t.Fatal(calls.Load(), out)
 	}
 	e := out.Embeds[0]
+	if len(e.Fields) != 2 || !strings.Contains(e.Fields[0].Value, "Mwmbl · example.com · CC BY-NC-SA 4.0") || !strings.Contains(e.Fields[1].Value, "Wikipedia EN · en.wikipedia.org · CC BY-SA 4.0") {
+		t.Fatal("missing search attribution")
+	}
 	if !strings.Contains(e.Description, "**[1]**") || !strings.Contains(e.Fields[0].Value, "racing game") || strings.Contains(e.Fields[0].Name, "@everyone") || !strings.Contains(e.Footer.Text, "UTC+7") || out.Rows[0].Links[0].URL != "https://example.com/game" {
 		t.Fatal(e)
 	}

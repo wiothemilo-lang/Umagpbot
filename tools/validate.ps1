@@ -117,7 +117,7 @@ try {
         }
         artifacts = $artifacts
         limitations = @(
-            'Discord Gateway, commands, permissions and external APIs have not been tested live; credentials and a test server are required.',
+            'This offline run does not contact Discord, Gemini or public search services. See docs/VALIDATION.md for separate public API checks.',
             'Docker/container build and execution have not been verified; Docker is unavailable in this environment.',
             'Linux executable is cross-built; Linux runtime and systemd deployment have not been verified.',
             'This report covers local validation; consult the pull request for GitHub Actions results.',

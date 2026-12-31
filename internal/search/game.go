@@ -107,7 +107,9 @@ func (s *Service) gameProviders(question, scope string) []provider {
 	var out []provider
 	query := normalized(question)
 	if scope != "Global" && bannerQuestion(query) {
-		out = append(out, provider{"Banner JP", s.banners})
+		out = append(out, provider{"Banner JP", func(ctx context.Context) ([]Result, error) {
+			return s.banners(ctx, namedRunners(query))
+		}})
 	}
 	for _, region := range []string{"Global", "JP"} {
 		if scope == "game" || scope == region {
@@ -141,7 +143,7 @@ func (s *Service) notices(ctx context.Context, q, region string) ([]Result, erro
 		score int
 	}
 	var hits []ranked
-	match := noticeFilter(q)
+	match := subjectFilter(q, true)
 	for _, n := range data[:min(amount, len(data))] {
 		if n.ID <= 0 || n.Posted <= 0 || n.Posted > s.now().Unix() {
 			continue
@@ -158,7 +160,7 @@ func (s *Service) notices(ctx context.Context, q, region string) ([]Result, erro
 		if title == "" || body == "" || len(title) > 4096 {
 			continue
 		}
-		title = news.Clean(title)
+		title = domain.Clip(news.Clean(title), 140)
 		score := matchNotice(q, title)
 		if score < 0 {
 			continue
@@ -197,19 +199,23 @@ var characterNames = func() []string {
 	return names
 }()
 
-// A request for news about a specific runner should not surface unrelated
-// headlines just because they contain “Umamusume” or “Scout”.
-func noticeFilter(q string) func(string) bool {
+func namedRunners(q string) []string {
 	var names []string
 	for _, name := range characterNames {
 		if has(q, name) {
 			names = append(names, name)
 		}
 	}
-	if len(names) != 0 {
+	return names
+}
+
+// An index hit on “Umamusume Gold City” shares two terms with “Umamusume
+// Gold Ship”. Require a full requested name in the passage we actually cite.
+func subjectFilter(q string, game bool) func(string) bool {
+	if names := namedRunners(q); len(names) != 0 {
 		return func(s string) bool { return has(normalized(s), names...) }
 	}
-	if generalNotice(q) {
+	if game && generalNotice(q) {
 		return nil
 	}
 	words := topic(q)
@@ -273,7 +279,7 @@ func matchNotice(q, title string) int {
 
 // Umapyoi includes both trainees and support cards in the JP gacha feed.
 // A feed item must be within its published interval to appear as active.
-func (s *Service) banners(ctx context.Context) ([]Result, error) {
+func (s *Service) banners(ctx context.Context, runners []string) ([]Result, error) {
 	var data []struct {
 		ID      int    `json:"id"`
 		Type    string `json:"card_type"`
@@ -316,7 +322,10 @@ func (s *Service) banners(ctx context.Context) ([]Result, error) {
 			if p.Title != "" {
 				name += " " + p.Title
 			}
-			names = append(names, domain.Clip(news.Clean(name), 75))
+			name = domain.Clip(news.Clean(name), 75)
+			if name != "" && (len(runners) == 0 || has(normalized(name), runners...)) {
+				names = append(names, name)
+			}
 		}
 		if len(names) == 0 {
 			continue
@@ -352,7 +361,7 @@ func (s *Service) Banners(ctx context.Context) (Result, error) {
 		s.Requests.Add(1)
 		attempt, cancel := context.WithTimeout(ctx, 8*time.Second)
 		defer cancel()
-		r, err := s.banners(attempt)
+		r, err := s.banners(attempt, nil)
 		if err != nil || len(r) == 0 {
 			s.Empty.Add(1)
 			if err != nil {

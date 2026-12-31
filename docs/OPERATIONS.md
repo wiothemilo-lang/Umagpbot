@@ -126,8 +126,9 @@ hãy xem Console.
 - Tối đa 3 lượt tìm đồng thời, 10 giây mỗi lượt, tối đa 2 MiB mỗi nguồn.
   Sau khi nhận nguồn, bot dành tối đa 45 giây cho Gemini, gồm cả lần thử lại.
   Mỗi người chờ 10 giây giữa hai `/web-search`. `/ask-web` dùng chung thời gian
-  chờ và hạn mức với lệnh AI. Mwmbl có hạn mức riêng theo IP, có thể dùng chung
-  với người khác trên host. Nếu một nguồn lỗi, bot vẫn dùng nguồn còn lại và
+  chờ và hạn mức với lệnh AI. [Gói ẩn danh Mwmbl](https://developer.mwmbl.org/#pricing)
+  giới hạn 1 yêu cầu/giây và 1.000 yêu cầu/tháng theo IP tại thời điểm phát hành.
+  Host có thể dùng chung IP với người khác. Nếu một nguồn lỗi, bot vẫn dùng nguồn còn lại và
   ghi tên nguồn lỗi. `/bot-health` đếm riêng số phản hồi có trích dẫn, đọc link
   và trả nguồn dự phòng đã gửi được từ lần khởi động gần nhất. Lần gửi thành
   công đầu tiên của từng chế độ Gemini có xác nhận trong Console, không kèm tên

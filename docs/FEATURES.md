@@ -35,6 +35,13 @@ bot tải thông báo Umapyoi rồi lọc trên máy chủ bot. `/ask` vẫn tr�
 bot tự tra tin game cho câu hỏi về hiện tại, còn câu hỏi thời sự khác sẽ được
 hướng dẫn sang `/ask-web`.
 
+Các nút **Nguồn** dẫn đến bài gốc. Bot có thể bỏ thẻ HTML, rút ngắn đoạn
+trích và tóm tắt bằng tiếng Việt. [Kết quả Mwmbl](https://developer.mwmbl.org/terms/)
+dùng [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/);
+văn bản do cộng đồng Wikipedia đóng góp thường dùng
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Khi chia sẻ
+lại, hãy giữ tên nguồn, link bài và kiểm tra điều kiện của từng trang.
+
 ## Đội hình và giải tuần
 
 1. Mở `/uma-team`, chọn lần lượt **Nước rút**, **Trung bình**, **Đường dài**

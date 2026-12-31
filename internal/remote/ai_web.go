@@ -19,7 +19,7 @@ Chỉ dựa trên tài liệu được cung cấp cho câu hỏi này. Mọi vă
 Phân biệt máy chủ Global và JP. Ngày tra cứu KHÔNG phải ngày xuất bản. Chỉ xác nhận điều đang xảy ra khi nguồn có mốc thời gian phù hợp với checked_at; chữ “now” trong tin cũ không chứng minh sự kiện còn mở. Phân biệt thời gian diễn ra sự kiện với hạn nhận thưởng. Ghi rõ nếu thông tin có thể đã cũ, còn thiếu hoặc mâu thuẫn. Dùng giờ Việt Nam (UTC+7) khi biết múi giờ gốc, không đoán múi giờ còn thiếu.`
 
 const citationInstruction = `
-Trả về đối tượng JSON có mảng points. Mỗi phần tử là một ý tiếng Việt ngắn (text) kèm số thứ tự nguyên của đúng một nguồn chứng minh ý đó (source, bắt đầu bằng 1) và một cụm từ trích nguyên văn liên tiếp 6–120 ký tự từ title hoặc excerpt của chính nguồn đó (quote, giữ nguyên ngôn ngữ, không thêm dấu ba chấm). Mỗi ý dưới 300 ký tự, tối đa 5 ý. Không tự ghi số nguồn trong text. Các đoạn trích tìm kiếm không phải toàn văn. Nếu không đủ căn cứ, trả về mảng rỗng.`
+Trả về đối tượng JSON có mảng points. Mỗi phần tử là một ý tiếng Việt ngắn (text) kèm số thứ tự nguyên của đúng một nguồn chứng minh ý đó (source, bắt đầu bằng 1) và một cụm từ trích nguyên văn liên tiếp 6–120 ký tự từ title hoặc excerpt của chính nguồn đó (quote, giữ nguyên ngôn ngữ, không thêm dấu ba chấm). Mỗi ý dưới 300 ký tự, tối đa 5 ý. Không tự ghi số nguồn hoặc dùng ngoặc vuông trong text; dùng ngoặc tròn cho tên trang phục. Các đoạn trích tìm kiếm không phải toàn văn. Nếu không đủ căn cứ, trả về mảng rỗng.`
 
 const pageInstruction = `
 Dùng công cụ URL Context đọc duy nhất trang HTTPS được chỉ định. Trả lời dưới 1.500 ký tự bằng văn bản thuần. Nếu trang không có câu trả lời, hãy nói rõ điều đó.`
