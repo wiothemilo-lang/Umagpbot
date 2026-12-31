@@ -14,7 +14,10 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-type Store struct{ DB *sql.DB }
+type Store struct {
+	DB   *sql.DB
+	path string
+}
 type Tx struct {
 	tx  *sql.Tx
 	ctx context.Context
@@ -63,7 +66,7 @@ func Open(path string) (*Store, error) {
 			return nil, err
 		}
 	}
-	return &Store{DB: db}, nil
+	return &Store{DB: db, path: path}, nil
 }
 func (s *Store) Close() error { return s.DB.Close() }
 func (s *Store) Transact(ctx context.Context, key string, fn func(*Tx) error) error {

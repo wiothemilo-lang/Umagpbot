@@ -10,6 +10,10 @@
 Bot Discord cộng đồng Umamusume, viết lại bằng Go với SQLite: **40 lệnh cũ +
 40 tính năng mới**, 7 nguồn tin, Gemini, ảnh Scout và mini-game.
 
+Từ v2.0.3, `/bot-health` hiển thị trạng thái sao lưu hằng ngày và hạn mức
+Gemini của bạn. `/news-status` hiển thị kết quả gửi tổng hợp và sinh nhật.
+Xem [vận hành và khôi phục](docs/OPERATIONS.md) để kiểm tra bản sao trên host.
+
 Bot và công cụ bảo trì viết bằng Go, nằm trong `cmd/`, `internal/` và
 `tools/`. `index.js` là launcher Node.js cho host Pterodactyl dùng binary Go
 đã build. Hai JSON cũ được giữ nguyên để chuyển đổi. Bản Python và công cụ

@@ -8,6 +8,7 @@
 *.db
 *.db-shm
 *.db-wal
+*.backups/
 *.test
 *.exe
 coverage.out

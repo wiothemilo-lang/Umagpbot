@@ -28,6 +28,20 @@ type editedNews struct {
 	ENBody   string `json:"en_body"`
 }
 
+// Never replay a reserved post on an ambiguous 502, or keep the scheduler
+// asleep in the Discord client after a 429. The durable reservation remains
+// visible in /news-status if the server did not acknowledge a message ID.
+func (b *Bot) sendReserved(ctx context.Context, channel string, payload *discordgo.MessageSend) (*discordgo.Message, error) {
+	msg, err := b.Session.ChannelMessageSendComplex(channel, payload, discordgo.WithContext(ctx), discordgo.WithRestRetries(0), discordgo.WithRetryOnRatelimit(false))
+	if err != nil {
+		return nil, err
+	}
+	if msg == nil || msg.ID == "" {
+		return nil, errResponseUnavailable
+	}
+	return msg, nil
+}
+
 func (b *Bot) newsPayload(ctx context.Context, a domain.Article) (domain.Article, *discordgo.MessageEmbed, []*discordgo.File, string, error) {
 	a = b.Crawler.Enrich(ctx, a)
 	category, color := news.Category(a.Title, a.Body, a.Type)
@@ -42,15 +56,15 @@ func (b *Bot) newsPayload(ctx context.Context, a domain.Article) (domain.Article
 		}
 	}
 	if edited.VITitle == "" {
-		viTitle, e1 := b.AI.Translate(ctx, a.Title, a.Lang, "vi")
-		viBody, e2 := b.AI.Translate(ctx, a.Body, a.Lang, "vi")
+		viTitle, e1 := b.AI.TranslateFallback(ctx, a.Title, a.Lang, "vi")
+		viBody, e2 := b.AI.TranslateFallback(ctx, a.Body, a.Lang, "vi")
 		if e1 != nil || e2 != nil {
 			badge = "Văn bản gốc / Dịch dự phòng"
 		}
 		enTitle, enBody := a.Title, a.Body
 		if a.Lang != "en" {
-			enTitle, _ = b.AI.Translate(ctx, a.Title, a.Lang, "en")
-			enBody, _ = b.AI.Translate(ctx, a.Body, a.Lang, "en")
+			enTitle, _ = b.AI.TranslateFallback(ctx, a.Title, a.Lang, "en")
+			enBody, _ = b.AI.TranslateFallback(ctx, a.Body, a.Lang, "en")
 		}
 		edited = editedNews{VITitle: viTitle, VIBody: viBody, ENTitle: enTitle, ENBody: enBody}
 	}
@@ -137,7 +151,7 @@ func (b *Bot) checkNews(ctx context.Context, force bool) (int, error) {
 				return 0, err
 			}
 		}
-		return 0, b.Store.Set(ctx, "initialized", true)
+		return 0, b.markNewsChecked(ctx)
 	}
 	ping, err := b.stringSetting(ctx, "ping_role_id", b.Config.PingRole)
 	if err != nil {
@@ -190,12 +204,15 @@ func (b *Bot) checkNews(ctx context.Context, force bool) (int, error) {
 		if err = b.Store.RecordNews(ctx, meta, "", "sending", ""); err != nil {
 			return posted, err
 		}
-		message, err := b.Session.ChannelMessageSendComplex(channel, &discordgo.MessageSend{Content: content, Embeds: []*discordgo.MessageEmbed{e}, Files: files, Components: newsButtons(a.URL, 0), AllowedMentions: mentions}, discordgo.WithContext(ctx))
+		message, err := b.sendReserved(ctx, channel, &discordgo.MessageSend{Content: content, Embeds: []*discordgo.MessageEmbed{e}, Files: files, Components: newsButtons(a.URL, 0), AllowedMentions: mentions})
 		if err != nil {
 			slog.Error("news send failed; reservation retained", "article_id", a.ID)
-			continue
+			b.warn(issueDelivery)
+			// Leave the remaining articles available for the next scan.
+			break
 		}
 		if err = b.Store.RecordNews(ctx, meta, fingerprint, "posted", message.ID); err != nil {
+			b.warn(issueDelivery)
 			return posted, err
 		}
 		deduper.Add(fingerprint)
@@ -207,11 +224,16 @@ func (b *Bot) checkNews(ctx context.Context, force bool) (int, error) {
 			return posted, err
 		}
 	}
-	if err = b.Store.Set(ctx, "initialized", true); err != nil {
-		return posted, err
-	}
-	_ = b.Store.Set(ctx, "last_check", time.Now().In(domain.VN).Format(time.RFC3339))
-	return posted, nil
+	return posted, b.markNewsChecked(ctx)
+}
+
+func (b *Bot) markNewsChecked(ctx context.Context) error {
+	return b.Store.Transact(ctx, "", func(t *store.Tx) error {
+		if err := t.Set("initialized", true); err != nil {
+			return err
+		}
+		return t.Set("last_check", time.Now().In(domain.VN).Format(time.RFC3339))
+	})
 }
 func (b *Bot) newsCommand(r *Request, name string) error {
 	switch name {
@@ -332,7 +354,15 @@ func (b *Bot) newsCommand(r *Request, name string) error {
 		if err = b.Store.DB.QueryRowContext(r.Ctx, "SELECT COUNT(*) FROM news WHERE state='sending'").Scan(&sending); err != nil {
 			return err
 		}
-		return r.Embed("UmaGP News • Go + SQLite", fmt.Sprintf("Kênh: %s\nQuét mỗi %s\nLần quét: %s\nTin chờ đối soát sau lỗi gửi: %d\nGemini model: %s\nPool: %d Uma", channel, b.Config.Poll, last, sending, b.Config.GeminiModel, len(b.Uma.All())))
+		digest, err := b.stringSetting(r.Ctx, "digest_result", "Chưa ghi nhận")
+		if err != nil {
+			return err
+		}
+		birthday, err := b.stringSetting(r.Ctx, "birthday_result", "Chưa ghi nhận")
+		if err != nil {
+			return err
+		}
+		return r.Embed("UmaGP News • Go + SQLite", fmt.Sprintf("Kênh: %s\nQuét mỗi %s\nLần quét: %s\nTin chờ đối soát sau lỗi gửi: %d\nTổng hợp: %s\nSinh nhật: %s\nGemini model: %s\nPool: %d Uma", channel, b.Config.Poll, last, sending, digest, birthday, b.Config.GeminiModel, len(b.Uma.All())))
 	case "news-check":
 		n, err := b.checkNews(r.Ctx, true)
 		if err != nil {
@@ -410,7 +440,7 @@ func (b *Bot) digest(ctx context.Context, articles []domain.Article) (string, er
 		}
 		lines = append(lines, "["+a.Source+"] "+a.Title+": "+domain.Clip(a.Body, 200))
 	}
-	return b.AI.Text(ctx, "Tóm tắt tin Umamusume bằng tiếng Việt, nhóm theo sự kiện/banner/video, tối đa 1.800 ký tự. Chỉ dùng thông tin nguồn:\n"+strings.Join(lines, "\n"), false)
+	return b.AI.SharedText(ctx, "Tóm tắt tin Umamusume bằng tiếng Việt, nhóm theo sự kiện/banner/video, tối đa 1.800 ký tự. Chỉ dùng thông tin nguồn:\n"+strings.Join(lines, "\n"))
 }
 
 func (b *Bot) showNewsSettings(r *Request) error {

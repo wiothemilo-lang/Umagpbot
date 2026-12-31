@@ -38,6 +38,7 @@ func (b *Bot) background() {
 		if b.Ready.Load() {
 			if _, err := b.checkNews(ctx, false); err != nil && !errors.Is(err, context.Canceled) {
 				slog.Warn("scheduled news check failed", "error", err)
+				b.warn(issueSources)
 			}
 		}
 	})
@@ -47,6 +48,10 @@ func (b *Bot) background() {
 		}
 	})
 	launch(time.Minute, b.autoPosts)
+	if b.Config.BackupKeep > 0 {
+		launch(time.Minute, func(ctx context.Context) { b.dailyBackup(ctx, time.Now()) })
+	}
+	launch(time.Minute, func(ctx context.Context) { b.maintenance(ctx, time.Now()) })
 	// A delivery interrupted by process shutdown may be retried; see README delivery guarantees.
 	_, _ = b.Store.DB.ExecContext(b.ctx, "UPDATE sessions SET state='active' WHERE kind='reminder' AND state='delivering'")
 	ticker := time.NewTicker(1500 * time.Millisecond)
@@ -355,6 +360,10 @@ func (b *Bot) deliverReminder(ctx context.Context, s domain.Session) {
 	}
 }
 func (b *Bot) autoPosts(ctx context.Context) {
+	b.autoPostsAt(ctx, time.Now().In(domain.VN))
+}
+
+func (b *Bot) autoPostsAt(ctx context.Context, now time.Time) {
 	if !b.Ready.Load() {
 		return
 	}
@@ -362,38 +371,30 @@ func (b *Bot) autoPosts(ctx context.Context) {
 	if err != nil || channel == "" {
 		return
 	}
-	now := time.Now().In(domain.VN)
+	now = now.In(domain.VN)
 	date := domain.Date(now)
-	digest, _ := b.boolSetting(ctx, "auto_digest", false)
+	digest, err := b.boolSetting(ctx, "auto_digest", false)
+	if err != nil {
+		b.warn(issueHandler)
+		return
+	}
 	hour := 20
-	_ = b.Store.Setting(ctx, "digest_hour", &hour)
+	if err := b.Store.Setting(ctx, "digest_hour", &hour); err != nil {
+		b.warn(issueHandler)
+		return
+	}
 	lastDigest, err := b.stringSetting(ctx, "last_digest_date", "")
 	if err != nil {
 		return
 	}
 	if digest && now.Hour() == hour && lastDigest != date {
-		var n int
-		_ = b.Store.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM operations WHERE key=?", "auto-digest:"+date).Scan(&n)
-		if n == 0 {
-			disabled, e := b.disabled(ctx)
-			if e == nil {
-				articles, e := b.Crawler.Fetch(ctx, disabled, false, true)
-				if e == nil && len(articles) > 0 {
-					summary, e := b.digest(ctx, articles)
-					if e == nil {
-						if e = b.Store.Transact(ctx, "auto-digest:"+date, func(t *store.Tx) error { return nil }); e == nil {
-							_, e = b.Session.ChannelMessageSendComplex(channel, &discordgo.MessageSend{Embeds: []*discordgo.MessageEmbed{embed("Bản tin cuối ngày • "+date, summary)}, AllowedMentions: noMentions()}, discordgo.WithContext(ctx))
-							if e != nil {
-								slog.Warn("daily digest delivery uncertain; reservation retained")
-							}
-							_ = b.Store.Set(ctx, "last_digest_date", date)
-						}
-					}
-				}
-			}
-		}
+		b.sendDailyDigest(ctx, channel, now)
 	}
-	birthday, _ := b.boolSetting(ctx, "auto_birthday", true)
+	birthday, err := b.boolSetting(ctx, "auto_birthday", true)
+	if err != nil {
+		b.warn(issueHandler)
+		return
+	}
 	if !birthday || now.Hour() < 8 {
 		return
 	}
@@ -403,26 +404,114 @@ func (b *Bot) autoPosts(ctx context.Context) {
 	}
 	chars, err := b.Uma.Birthdays(ctx, int(now.Month()), now.Day())
 	if err != nil {
+		b.warn(issueSources)
 		return
 	}
+	sent, uncertain := 0, 0
 	for i, c := range chars {
 		if i == 5 {
 			break
 		}
 		key := "birthday:" + date + ":" + remoteName(c.Name)
-		if err = b.Store.Transact(ctx, key, func(t *store.Tx) error { return nil }); err != nil {
+		if err = b.Store.Transact(ctx, key, func(t *store.Tx) error { return t.Set("birthday_result", date+" • Chờ đối soát") }); err != nil {
+			if !errors.Is(err, domain.ErrDuplicate) {
+				b.warn(issueHandler)
+				return
+			}
+			uncertain++
 			continue
 		}
 		e := embed("🎂 Chúc mừng sinh nhật "+c.Name, "Hôm nay là ngày sinh nhật của **"+c.Name+"**. Cùng gửi lời chúc mừng tại Học viện Tracen!")
 		if c.Image != "" {
 			e.Image = &discordgo.MessageEmbedImage{URL: c.Image}
 		}
-		if _, err = b.Session.ChannelMessageSendComplex(channel, &discordgo.MessageSend{Embeds: []*discordgo.MessageEmbed{e}, AllowedMentions: noMentions()}, discordgo.WithContext(ctx)); err != nil {
+		if _, err = b.sendReserved(ctx, channel, &discordgo.MessageSend{Embeds: []*discordgo.MessageEmbed{e}, AllowedMentions: noMentions()}); err != nil {
 			slog.Warn("birthday delivery uncertain; reservation retained")
+			uncertain++
+			b.warn(issueDelivery)
+		} else {
+			sent++
 		}
 	}
 	if ctx.Err() == nil {
-		_ = b.Store.Set(ctx, "last_birthday_date", date)
+		result := fmt.Sprintf("%s • Đã gửi %d • Chờ đối soát %d", date, sent, uncertain)
+		if len(chars) == 0 {
+			result = date + " • Không có sinh nhật"
+		}
+		if err := b.Store.Transact(ctx, "", func(t *store.Tx) error {
+			if err := t.Set("birthday_result", result); err != nil {
+				return err
+			}
+			return t.Set("last_birthday_date", date)
+		}); err != nil {
+			b.warn(issueHandler)
+		}
+	}
+}
+
+func (b *Bot) sendDailyDigest(ctx context.Context, channel string, now time.Time) {
+	date := domain.Date(now)
+	key := "auto-digest:" + date
+	// Limit preparation to one attempt per 10-minute window, including after a
+	// restart. A separate per-day reservation protects the actual Discord send.
+	attempt := fmt.Sprintf("digest-prepare:%s:%d:%d", date, now.Hour(), now.Minute()/10)
+	err := b.Store.Transact(ctx, attempt, func(t *store.Tx) error {
+		var reserved bool
+		if err := t.Row("SELECT EXISTS(SELECT 1 FROM operations WHERE key=?)", key).Scan(&reserved); err != nil {
+			return err
+		}
+		if reserved {
+			return domain.ErrDuplicate
+		}
+		return t.Set("digest_result", date+" • Đang chuẩn bị")
+	})
+	if err != nil {
+		if !errors.Is(err, domain.ErrDuplicate) {
+			b.warn(issueHandler)
+		}
+		return
+	}
+	disabled, err := b.disabled(ctx)
+	if err != nil {
+		b.warn(issueHandler)
+		return
+	}
+	articles, err := b.Crawler.Fetch(ctx, disabled, false, true)
+	if err != nil || len(articles) == 0 {
+		if err != nil {
+			b.warn(issueSources)
+		}
+		_ = b.Store.Set(ctx, "digest_result", date+" • Chưa lấy được tin")
+		return
+	}
+	summary, err := b.digest(ctx, articles)
+	if err != nil {
+		_ = b.Store.Set(ctx, "digest_result", date+" • Chưa tạo được bản tổng hợp")
+		if now.Minute() >= 50 {
+			b.warn(issueDelivery)
+		}
+		return
+	}
+	err = b.Store.Transact(ctx, key, func(t *store.Tx) error {
+		if err := t.Set("digest_result", date+" • Chờ đối soát"); err != nil {
+			return err
+		}
+		return t.Set("last_digest_date", date)
+	})
+	if err != nil {
+		if !errors.Is(err, domain.ErrDuplicate) {
+			b.warn(issueHandler)
+		}
+		return
+	}
+	_, err = b.sendReserved(ctx, channel, &discordgo.MessageSend{Embeds: []*discordgo.MessageEmbed{embed("Bản tin cuối ngày • "+date, summary)}, AllowedMentions: noMentions()})
+	if err != nil {
+		slog.Warn("daily digest delivery uncertain; reservation retained")
+		b.warn(issueDelivery)
+		return
+	}
+	if err = b.Store.Set(ctx, "digest_result", date+" • Đã gửi"); err != nil {
+		b.warn(issueDelivery)
 	}
 }
 func remoteName(s string) string { return strings.ToLower(strings.ReplaceAll(s, " ", "_")) }

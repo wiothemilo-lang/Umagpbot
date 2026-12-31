@@ -116,6 +116,10 @@ và [thời hạn phản hồi](https://docs.discord.com/developers/interactions
 ## Dữ liệu và kiểm thử
 
 - Giữ `data/` qua restart/nâng cấp, không upload đè database đang mở.
+- Từ v2.0.3, mặc định bot live tự lưu và kiểm tra tối đa 7 bản theo ngày trong
+  `data/umagp-trial.db.backups/` nếu sử dụng DB_PATH ban đầu. Kiểm tra dòng
+  `UmaGP SQLite snapshot verified` và `/bot-health`. Thuộc tính mới có mặc định
+  sẵn, không cần chép đè `.env`. Xem [sao lưu và Gemini](OPERATIONS.md).
 - Sao lưu bằng cơ chế SQLite snapshot của bot rồi download về máy riêng.
   Reinstall và nút xóa server cần được xem là thao tác có thể làm mất dữ liệu.
 - Thời hạn gia hạn, điều khoản và việc lưu trữ bền vững do nhà cung cấp quyết

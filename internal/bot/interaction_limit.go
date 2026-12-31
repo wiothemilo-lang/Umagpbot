@@ -111,6 +111,7 @@ func (b *Bot) interactionLimited(bucket *discordgo.Bucket, method string, resp *
 	}
 	until := time.Now().Add(pause)
 	if allInteractions {
+		b.warn(issueDiscord)
 		b.interactionPause.mu.Lock()
 		if until.After(b.interactionPause.until) {
 			b.interactionPause.until = until

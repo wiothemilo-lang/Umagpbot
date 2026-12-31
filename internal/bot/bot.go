@@ -38,6 +38,7 @@ type Bot struct {
 	Ready              atomic.Bool
 	Requests, Failures atomic.Int64
 	interactionPause   interactionPause
+	monitor            healthMonitor
 	ctx                context.Context
 	cancel             context.CancelFunc
 	wg                 sync.WaitGroup
@@ -77,6 +78,7 @@ func New(cfg config.Config, s *store.Store) (*Bot, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	b := &Bot{Config: cfg, Store: s, Session: session, Game: game.New(s), Remote: client, AI: remote.NewAI(client, cfg.GeminiKey, cfg.GeminiModel, cfg.AIWorkers), Uma: remote.NewUma(client), Crawler: news.New(client, cfg), Render: r, Started: time.Now(), ctx: ctx, cancel: cancel, ready: make(chan struct{}), work: make(chan struct{}, 32), cooldown: map[string]time.Time{}, defs: map[string]Definition{}}
 	b.imageJobs = make(chan struct{}, cfg.ImageWorkers)
+	b.AI.UserHourlyLimit = cfg.AIUserHourlyLimit
 	for _, d := range Definitions() {
 		b.defs[d.Command.Name] = d
 	}
@@ -205,6 +207,7 @@ func (b *Bot) handle(_ *discordgo.Session, i *discordgo.InteractionCreate) {
 	defer func() {
 		if v := recover(); v != nil {
 			b.Failures.Add(1)
+			b.warn(issueHandler)
 			slog.Error("interaction panic", "type", i.Type)
 			b.immediate(i, "Có lỗi xử lý yêu cầu. Vui lòng thử lại.")
 		}
@@ -278,7 +281,7 @@ func (b *Bot) handle(_ *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 	ctx, cancel := context.WithTimeout(b.ctx, 90*time.Second)
 	defer cancel()
-	r := &Request{b, i, ctx, user, private, options}
+	r := &Request{b, i, remote.WithAIUser(ctx, user.ID), user, private, options}
 	var err error
 	if i.Type == discordgo.InteractionMessageComponent {
 		err = b.component(r)

@@ -16,6 +16,7 @@ type Config struct {
 	XEN, XJP, Facebook, FallbackBanner                                                string
 	Poll                                                                              time.Duration
 	MaxPosts, ImageWorkers, AIWorkers                                                 int
+	BackupKeep, AIUserHourlyLimit                                                     int
 }
 
 func Load() (Config, error) {
@@ -47,6 +48,16 @@ func Load() (Config, error) {
 		n, err := strconv.Atoi(get(key, strconv.Itoa(v.fallback)))
 		if err != nil || n < 1 || n > v.max {
 			return c, fmt.Errorf("%s phải trong 1..%d", key, v.max)
+		}
+		*v.ptr = n
+	}
+	for key, v := range map[string]struct {
+		ptr           *int
+		fallback, max int
+	}{"BACKUP_KEEP": {&c.BackupKeep, 7, 30}, "AI_USER_HOURLY_LIMIT": {&c.AIUserHourlyLimit, 20, 1000}} {
+		n, err := strconv.Atoi(get(key, strconv.Itoa(v.fallback)))
+		if err != nil || n < 0 || n > v.max {
+			return c, fmt.Errorf("%s phải trong 0..%d", key, v.max)
 		}
 		*v.ptr = n
 	}
