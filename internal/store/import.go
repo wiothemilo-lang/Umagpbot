@@ -71,8 +71,8 @@ func (s *Store) ImportLegacy(ctx context.Context, userPath, newsPath string) (Im
 			if id == "" || string(raw) == "null" {
 				return errors.New("hồ sơ import không hợp lệ")
 			}
-			p := domain.NewProfile()
-			if err := json.Unmarshal(raw, &p); err != nil {
+			p, err := t.decodeProfile(id, string(raw), domain.NewProfile())
+			if err != nil {
 				return err
 			}
 			if p.Pulls < 0 || p.SSRCount < 0 || p.QuizScore < 0 || p.QuizPlayed < 0 {

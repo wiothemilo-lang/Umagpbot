@@ -59,9 +59,9 @@ func (b *Bot) productivity(r *Request, name string) error {
 			}
 			status := "chưa sở hữu"
 			if owned[n] {
-				status = "đã sở hữu"
+				status = fmt.Sprintf("đã sở hữu · hiện %d★ · %d mảnh", p.Stars(n), p.Shards[n])
 			}
-			lines = append(lines, fmt.Sprintf("%d★ **%s** · %s", characterStars(n), plain(n), status))
+			lines = append(lines, fmt.Sprintf("%d★ **%s** · %s", domain.BaseStars(n), plain(n), status))
 		}
 		if len(lines) == 0 {
 			return r.Embed("Chưa tìm thấy nhân vật", "Thử một phần tên tiếng Anh ngắn hơn. Danh sách tìm kiếm dùng pool hiện tại của bot.")

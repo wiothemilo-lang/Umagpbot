@@ -19,8 +19,9 @@ type Store struct {
 	path string
 }
 type Tx struct {
-	tx  *sql.Tx
-	ctx context.Context
+	tx          *sql.Tx
+	ctx         context.Context
+	extraFields map[string]map[string]json.RawMessage
 }
 
 const schema = `
@@ -75,7 +76,7 @@ func (s *Store) Transact(ctx context.Context, key string, fn func(*Tx) error) er
 		return err
 	}
 	defer tx.Rollback()
-	t := &Tx{tx, ctx}
+	t := &Tx{tx: tx, ctx: ctx}
 	if key != "" {
 		r, e := tx.ExecContext(ctx, "INSERT OR IGNORE INTO operations(key,at) VALUES(?,?)", key, time.Now().Unix())
 		if e != nil {
@@ -110,11 +111,14 @@ func (t *Tx) User(id string) (domain.Profile, error) {
 	if err != nil {
 		return domain.Profile{}, err
 	}
-	var p domain.Profile
-	if err := json.Unmarshal([]byte(raw), &p); err != nil {
+	p, err := t.decodeProfile(id, raw, domain.Profile{})
+	if err != nil {
 		return domain.Profile{}, err
 	}
 	legacy := p.Progression.Version == 0
+	if legacy && (p.Pity != 0 || len(p.Shards) != 0 || len(p.StarLevels) != 0 || len(p.Attributes) != 0) {
+		return domain.Profile{}, errors.New("hồ sơ có tiến độ thiếu phiên bản; chưa thay đổi dữ liệu")
+	}
 	p.Init()
 	if p.Progression.Version != domain.ProgressionVersion {
 		return domain.Profile{}, errors.New("phiên bản hồ sơ không tương thích")
@@ -134,7 +138,10 @@ func (t *Tx) SaveUser(id string, p domain.Profile) error {
 		return errors.New("số dư vượt giới hạn")
 	}
 	p.Init()
-	raw, err := json.Marshal(p)
+	if p.Progression.Version != domain.ProgressionVersion {
+		return errors.New("phiên bản hồ sơ không tương thích")
+	}
+	raw, err := t.encodeProfile(id, p)
 	if err != nil {
 		return err
 	}

@@ -195,8 +195,14 @@ func Toggle(list []string, value string, limit int) ([]string, bool, error) {
 	return append(list, value), true, nil
 }
 func FindName(list []string, query string) (string, bool) {
+	// A button carries the exact owned name. Prefer this match if a legacy
+	// collection has multiple spellings differing only by upper/lower case.
+	if slices.Contains(list, query) {
+		return query, true
+	}
+	query = strings.TrimSpace(query)
 	for _, n := range list {
-		if strings.EqualFold(strings.TrimSpace(query), n) {
+		if strings.EqualFold(query, n) {
 			return n, true
 		}
 	}

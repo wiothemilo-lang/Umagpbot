@@ -102,18 +102,16 @@ func (b *Bot) scout(r *Request, n int) error {
 	var names, lines []string
 	for _, v := range pulls {
 		names = append(names, v.Name)
-		suffix := ""
-		if v.New {
-			suffix = " • NEW"
-		}
+		suffix := pullNote(v)
 		if slices.Contains(p.Wishlist, v.Name) {
 			suffix += " • wishlist"
 		}
-		lines = append(lines, fmt.Sprintf("%s **%s**%s", strings.Repeat("★", v.Stars), v.Name, suffix))
+		lines = append(lines, fmt.Sprintf("%s **%s**%s", strings.Repeat("★", v.Stars), plain(v.Name), suffix))
 	}
 	images := b.portraits(r.Ctx, names)
 	raw, imageErr := b.Render.Gacha(r.Ctx, pulls, images)
 	e := embed(fmt.Sprintf("Kết quả Scout (%d lượt)", n), strings.Join(lines, "\n"))
+	e.Fields = []*discordgo.MessageEmbedField{{Name: "Bảo đảm 3★", Value: pityText(p) + "\nXem mảnh và nâng sao trong /uma-shards."}}
 	e.Footer = &discordgo.MessageEmbedFooter{Text: fmt.Sprintf("%d Carats • %d / %d lượt trúng 3★ • sở hữu %d Uma", p.Carats, p.SSRCount, p.Pulls, len(p.Owned))}
 	components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Scout 10 · 1.500 Carats", Style: discordgo.PrimaryButton, Disabled: p.Carats < 1500, CustomID: fmt.Sprintf("gacha:%s:%d:10", r.User.ID, time.Now().Unix()+180)}, discordgo.Button{Label: "Scout 1 · 150 Carats", Style: discordgo.SecondaryButton, Disabled: p.Carats < 150, CustomID: fmt.Sprintf("gacha:%s:%d:1", r.User.ID, time.Now().Unix()+180)}}}}
 	if imageErr == nil {
@@ -169,29 +167,7 @@ func (b *Bot) games(r *Request, name string) error {
 		if err != nil {
 			return err
 		}
-		owned := slices.Clone(p.Owned)
-		slices.SortStableFunc(owned, func(a, c string) int {
-			score := func(n string) int {
-				if slices.Contains(domain.Pool1, n) {
-					return 1
-				}
-				if slices.Contains(domain.Pool2, n) {
-					return 2
-				}
-				return 3
-			}
-			return score(c) - score(a)
-		})
-		names := make([]string, 0, 6)
-		for _, n := range append(slices.Clone(p.Favorites), owned...) {
-			if !slices.Contains(names, n) {
-				names = append(names, n)
-			}
-			if len(names) == 6 {
-				break
-			}
-		}
-		images := b.portraits(r.Ctx, names)
+		images := b.portraits(r.Ctx, p.Featured())
 		display := r.User.Username
 		if r.Target() != r.User.ID {
 			display = r.Target()

@@ -61,7 +61,7 @@ func TestLegacyImportAndBackup(t *testing.T) {
 	dir := t.TempDir()
 	users := filepath.Join(dir, "user_data.json")
 	news := filepath.Join(dir, "seen_news.json")
-	u := []byte(`{"101":{"carats":23456,"owned_chars":["Gold Ship"],"bookmarks":[{"title":"Saved","url":"https://example.com/news","saved_at":"29/12/2026 10:00"}]},"102":{"pulls":10}}`)
+	u := []byte(`{"101":{"carats":23456,"owned_chars":["Gold Ship"],"bookmarks":[{"title":"Saved","url":"https://example.com/news","saved_at":"29/12/2026 10:00"}]},"102":{"pulls":10,"extension":{"count":9007199254740993}}}`)
 	n := []byte(`{"initialized":true,"seen":["id1","id2"],"recent_texts":["older news"],"likes":{"msg1":["101"]},"archive":[{"title":"Tin đã lưu","url":"https://example.com/news","date":"29/12/2026 10:00"}],"settings":{"news_channel_id":1234567890123456789,"auto_thread":true}}`)
 	if err := os.WriteFile(users, u, 0600); err != nil {
 		t.Fatal(err)
@@ -79,8 +79,12 @@ func TestLegacyImportAndBackup(t *testing.T) {
 		t.Fatal(p)
 	}
 	p, _ = s.User(ctx, "102")
-	if p.Carats != 15000 || p.Pulls != 10 {
+	if p.Carats != 15000 || p.Pulls != 10 || p.Pity != 0 || len(p.Shards) != 0 {
 		t.Fatal(p)
+	}
+	var extra int64
+	if err := s.DB.QueryRow(`SELECT json_extract(profile,'$.extension.count') FROM users WHERE id='102'`).Scan(&extra); err != nil || extra != 9007199254740993 {
+		t.Fatal("lost imported extension", extra, err)
 	}
 	if _, err = s.ImportLegacy(ctx, users, news); err == nil {
 		t.Fatal("reimport accepted")

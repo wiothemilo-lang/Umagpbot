@@ -26,6 +26,12 @@ func (g *Service) Train(ctx context.Context, key, id, name string) (int, error) 
 }
 
 func (g *Service) TrainStat(ctx context.Context, key, id, name, focus string) (TrainingResult, error) {
+	return g.TrainOnDay(ctx, key, id, name, focus, "")
+}
+
+// TrainOnDay checks the day shown by a confirmation button inside the same
+// transaction as the charge, even if it had to wait for another writer.
+func (g *Service) TrainOnDay(ctx context.Context, key, id, name, focus, expectedDay string) (TrainingResult, error) {
 	var result TrainingResult
 	if focus != "" && !slices.Contains(domain.TrainingFocus[:], focus) {
 		return result, errors.New("chọn một chỉ số trong /uma-train: " + strings.Join(domain.TrainingFocus[:], ", "))
@@ -40,6 +46,9 @@ func (g *Service) TrainStat(ctx context.Context, key, id, name, focus string) (T
 			return errors.New("bạn chưa sở hữu nhân vật này; xem /uma-collection-list")
 		}
 		today := domain.Date(g.Now())
+		if expectedDay != "" && today != expectedDay {
+			return errors.New("đã sang ngày mới; mở lại /uma-collection-list để chọn buổi tập")
+		}
 		if p.LastTrain == today {
 			return errors.New("bạn đã huấn luyện hôm nay. Lượt mới lúc 00:00 giờ Việt Nam")
 		}

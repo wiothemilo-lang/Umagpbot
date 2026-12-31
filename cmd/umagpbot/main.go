@@ -16,6 +16,7 @@ import (
 
 	"github.com/wiothemilo-lang/Umagpbot/internal/bot"
 	"github.com/wiothemilo-lang/Umagpbot/internal/config"
+	"github.com/wiothemilo-lang/Umagpbot/internal/render"
 	"github.com/wiothemilo-lang/Umagpbot/internal/store"
 )
 
@@ -34,7 +35,12 @@ func run() error {
 	dbPath := flag.String("db", "", "Override DB_PATH")
 	backup := flag.String("backup", "", "Write a consistent SQLite snapshot to a new path")
 	showVersion := flag.Bool("version", false, "Print version")
+	fontLicense := flag.Bool("font-license", false, "Print the embedded Be Vietnam Pro font license")
 	flag.Parse()
+	if *fontLicense {
+		fmt.Print(render.FontLicense)
+		return nil
+	}
 	if *showVersion {
 		fmt.Println(version)
 		return nil
@@ -108,7 +114,7 @@ func run() error {
 		server = &http.Server{Addr: cfg.HealthAddr, Handler: mux, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second}
 		go func() { serverErrors <- server.ListenAndServe() }()
 	}
-	slog.Info("UmaGP ready", "commands", len(bot.Definitions()), "new_features", bot.NewFeatureCount)
+	slog.Info("UmaGP ready", "commands", len(bot.Definitions()), "new_features", bot.NewFeatureCount, "version", version)
 	select {
 	case <-ctx.Done():
 	case err = <-serverErrors:

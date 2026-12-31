@@ -14,6 +14,23 @@ import (
 )
 
 func (b *Bot) feature(r *Request, name string) error {
+	switch name {
+	case "uma-pity":
+		return b.pityPanel(r, time.Now().Add(panelLifetime).Unix())
+	case "uma-shards", "uma-upgrade":
+		if query := r.String("ten_nhan_vat", ""); query != "" {
+			return b.ownedCharacter(r, query)
+		}
+		filter := "shards"
+		if name == "uma-upgrade" {
+			filter = "upgrade"
+		}
+		return b.collectionList(r, filter, 0, time.Now().Add(panelLifetime).Unix())
+	case "uma-stats":
+		if query := r.String("ten_nhan_vat", ""); query != "" {
+			return b.ownedCharacter(r, query)
+		}
+	}
 	if b.defs[name].Feature > 30 {
 		return b.productivity(r, name)
 	}
@@ -53,11 +70,11 @@ func (b *Bot) feature(r *Request, name string) error {
 		}
 		return r.Text(fmt.Sprintf("Đã nhận +%d 💎 Carats.", reward))
 	case "uma-train":
-		points, err := b.Game.Train(r.Ctx, key, id, r.String("ten_nhan_vat", ""))
+		result, err := b.Game.TrainStat(r.Ctx, key, id, r.String("ten_nhan_vat", ""), r.String("chi_so", ""))
 		if err != nil {
 			return err
 		}
-		return r.Text(fmt.Sprintf("Huấn luyện hoàn tất: +%d điểm, chi phí 100 💎. Điểm chỉ dùng cho bảng xếp hạng huấn luyện.", points))
+		return b.characterCard(r, result.Profile, result.Name, characterView{filter: "all", expires: time.Now().Add(panelLifetime).Unix(), notice: trainingNotice(result)})
 	case "uma-train-rank":
 		return b.rank(r, "training_points", "Bảng xếp hạng huấn luyện")
 	case "bookmark-remove":
@@ -171,16 +188,20 @@ func (b *Bot) feature(r *Request, name string) error {
 		var lines []string
 		for i, raw := range entries {
 			var pulls []domain.Pull
-			if err = json.Unmarshal(raw, &pulls); err != nil {
-				return err
+			if json.Unmarshal(raw, &pulls) != nil || len(pulls) != 1 && len(pulls) != 10 {
+				lines = append(lines, fmt.Sprintf("**Đợt %d:** Không đọc được dữ liệu cũ.", i+1))
+				continue
 			}
 			var names []string
 			for _, p := range pulls {
-				names = append(names, fmt.Sprintf("%d★ %s", p.Stars, p.Name))
+				names = append(names, fmt.Sprintf("%d★ %s%s", p.Stars, plain(p.Name), pullNote(p)))
 			}
 			lines = append(lines, fmt.Sprintf("**Đợt %d:** %s", i+1, strings.Join(names, ", ")))
 		}
-		return r.Embed("Lịch sử Scout", game.List(lines))
+		if len(lines) == 0 {
+			return r.Embed("Lịch sử Scout", "Chưa có lượt quay. Mở /uma-gacha để bắt đầu.")
+		}
+		return r.Embed("Lịch sử Scout · Mới nhất trước", strings.Join(lines, "\n\n"))
 	case "my-data":
 		p, err := b.Store.User(r.Ctx, id)
 		if err != nil {
@@ -193,6 +214,13 @@ func (b *Bot) feature(r *Request, name string) error {
 		pulls, err := b.Store.PullHistory(r.Ctx, id)
 		if err != nil {
 			return err
+		}
+		// A damaged legacy row should not prevent downloading the profile and
+		// all other valid batches. Keep the original history in SQLite intact.
+		for i, batch := range pulls {
+			if !json.Valid(batch) {
+				pulls[i] = json.RawMessage(`null`)
+			}
 		}
 		raw, err := json.MarshalIndent(map[string]any{"user_id": id, "profile": p, "recent_ledger": ledger, "recent_pulls": pulls, "exported_at": time.Now().UTC()}, "", "  ")
 		if err != nil {
@@ -249,20 +277,19 @@ func (b *Bot) feature(r *Request, name string) error {
 		return r.Embed(fmt.Sprintf("Còn thiếu %d nhân vật", len(missing)), game.List(missing))
 	case "uma-stats":
 		counts := map[int]int{}
+		var upgrades, shards int
 		for _, n := range p.Owned {
-			stars := 3
-			if slices.Contains(domain.Pool1, n) {
-				stars = 1
-			} else if slices.Contains(domain.Pool2, n) {
-				stars = 2
+			counts[p.Stars(n)]++
+			shards += p.Shards[n]
+			if p.CanUpgrade(n) {
+				upgrades++
 			}
-			counts[stars]++
 		}
 		rate := 0.0
 		if p.Pulls > 0 {
 			rate = float64(p.SSRCount) * 100 / float64(p.Pulls)
 		}
-		return r.Embed("Thống kê của bạn", fmt.Sprintf("Sở hữu: %d / %d\n1★: %d • 2★: %d • 3★: %d\nScout: %d • tổng trúng 3★: %d (%.2f%%)\nQuiz đúng: %d / %d lượt quiz (điểm gồm đoán ảnh)\nHuấn luyện: %d điểm\nDanh hiệu: %s", len(p.Owned), len(b.Uma.All()), counts[1], counts[2], counts[3], p.Pulls, p.SSRCount, rate, p.QuizScore, p.QuizPlayed, p.TrainingPoints(), game.Title(p)))
+		return r.Embed("Thống kê của bạn", fmt.Sprintf("Sở hữu: %d / %d\n1★: %d • 2★: %d • 3★: %d • 4★: %d • 5★: %d\nMảnh: %d • Đủ mảnh nâng sao: %d nhân vật\n\nScout: %d • Trúng 3★: %d (%.2f%%)\n%s\n\nQuiz đúng: %d / %d lượt quiz (điểm gồm đoán ảnh)\nHuấn luyện: %d điểm\nDanh hiệu: %s\n\nDùng /uma-shards để xem từng nhân vật.", len(p.Owned), len(b.Uma.All()), counts[1], counts[2], counts[3], counts[4], counts[5], shards, upgrades, p.Pulls, p.SSRCount, rate, pityText(p), p.QuizScore, p.QuizPlayed, p.TrainingPoints(), game.Title(p)))
 	case "uma-compare":
 		other, err := b.Store.User(r.Ctx, r.Target())
 		if err != nil {

@@ -214,6 +214,9 @@ func TestFocusedTrainingDailyConcurrencyAndRank(t *testing.T) {
 		t.Fatal("shared daily limit bypassed")
 	}
 	now = now.Add(time.Minute)
+	if got, err := g.TrainOnDay(ctx, "previous-day", "player", "Other", "Speed", "2026-12-31"); err == nil || got.Points != 0 || !reflect.DeepEqual(load(t, g), first.Profile) {
+		t.Fatal("charged a stale training confirmation", got, err)
+	}
 	var wg sync.WaitGroup
 	var ok atomic.Int64
 	for i := range 30 {

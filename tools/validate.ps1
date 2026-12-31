@@ -1,5 +1,6 @@
 param(
     [string]$Go = 'go',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
     [switch]$Race
 )
 
@@ -15,9 +16,25 @@ function Check-Exit([string]$Step) {
     if ($LASTEXITCODE -ne 0) { throw "$Step failed (exit $LASTEXITCODE)" }
 }
 
+function Invoke-Offline([string[]]$Arguments) {
+    # The CLI reads .env relative to its working directory. Keep repository
+    # credentials and live databases out of every validation command.
+    Push-Location -LiteralPath $temp
+    try {
+        & $windows @Arguments
+        Check-Exit 'Offline binary'
+    } finally {
+        Pop-Location
+    }
+}
+
 try {
     Set-Location $root
     New-Item -ItemType Directory -Force dist, $temp | Out-Null
+    if (!$Version) { $Version = (Get-Content -LiteralPath deploy/release.json -Raw | ConvertFrom-Json).version }
+    if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid release version' }
+    $windows = Join-Path $root 'dist/umagpbot-windows-amd64.exe'
+    $ldflags = "-ldflags=-s -w -X main.version=$Version"
     $env:GOOS = 'windows'
     $env:GOARCH = 'amd64'
     $env:CGO_ENABLED = '0'
@@ -36,7 +53,7 @@ try {
         Check-Exit 'Race detector'
         $env:CGO_ENABLED = '0'
     }
-    & $Go build -trimpath '-ldflags=-s -w -X main.version=2.0.0-go' -o dist/umagpbot-windows-amd64.exe ./cmd/umagpbot
+    & $Go build -trimpath -buildvcs=false $ldflags -o $windows ./cmd/umagpbot
     Check-Exit 'Windows build'
     $compatibilityOutput = & $Go run ./tools/check-compatibility --binary dist/umagpbot-windows-amd64.exe --verify-history
     Check-Exit 'Command compatibility'
@@ -45,24 +62,22 @@ try {
     Copy-Item user_data.json, seen_news.json $temp
     $database = Join-Path $temp 'migration.db'
     $snapshot = Join-Path $temp 'snapshot.db'
-    & .\dist\umagpbot-windows-amd64.exe --db $database --import-legacy $temp
-    Check-Exit 'Copied JSON import'
+    Invoke-Offline @('--db', $database, '--import-legacy', $temp)
     $migrationOutput = & $Go run ./tools/verify-migration --source $temp --db $database
     Check-Exit 'Imported fields'
     $migrationOutput | Write-Output
     $migration = $migrationOutput | ConvertFrom-Json
-    $checkOutput = & .\dist\umagpbot-windows-amd64.exe --db $database --check
-    Check-Exit 'Offline check'
+    $checkOutput = Invoke-Offline @('--db', $database, '--check')
     $checkOutput | Write-Output
     $offlineCheck = $checkOutput | ConvertFrom-Json
-    & .\dist\umagpbot-windows-amd64.exe --db $database --backup $snapshot
-    Check-Exit 'Consistent snapshot'
+    if ($offlineCheck.version -ne $Version -or $offlineCheck.commands -ne ($compatibility.original_commands_matched + $compatibility.new_commands) -or $offlineCheck.new_features -ne $compatibility.new_commands) { throw 'Unexpected registry or version' }
+    Invoke-Offline @('--db', $database, '--backup', $snapshot)
     $snapshotOutput = & $Go run ./tools/verify-migration --source $temp --db $snapshot
     Check-Exit 'Snapshot contents'
     $snapshotOutput | Write-Output
     $snapshotCheck = $snapshotOutput | ConvertFrom-Json
     $env:GOOS = 'linux'
-    & $Go build -trimpath '-ldflags=-s -w -X main.version=2.0.0-go' -o dist/umagpbot-linux-amd64 ./cmd/umagpbot
+    & $Go build -trimpath -buildvcs=false $ldflags -o dist/umagpbot-linux-amd64 ./cmd/umagpbot
     Check-Exit 'Linux cross-build'
     git diff --exit-code -- user_data.json seen_news.json
     Check-Exit 'Original files unchanged'

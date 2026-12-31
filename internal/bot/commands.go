@@ -1,8 +1,11 @@
 package bot
 
-import "github.com/bwmarrin/discordgo"
+import (
+	"github.com/bwmarrin/discordgo"
+	"github.com/wiothemilo-lang/Umagpbot/internal/domain"
+)
 
-const NewFeatureCount = 40
+const NewFeatureCount = 43
 
 type Definition struct {
 	Command        *discordgo.ApplicationCommand
@@ -106,7 +109,7 @@ func Definitions() []Definition {
 	add("uma-favorite", "Thêm/bỏ nhân vật yêu thích, tối đa 6", false, true, 6, text("ten_nhan_vat", "Nhân vật đã sở hữu; bỏ trống để xem", false))
 	add("uma-wishlist", "Thêm/bỏ nhân vật trong danh sách mong muốn", false, true, 7, text("ten_nhan_vat", "Nhân vật; bỏ trống để xem", false))
 	add("uma-missing", "Xem nhân vật còn thiếu trong bộ sưu tập", false, true, 8)
-	add("uma-stats", "Thống kê bộ sưu tập và tỷ lệ Scout của bạn", false, true, 9)
+	add("uma-stats", "Thống kê Scout hoặc xem số sao, mảnh và 5 chỉ số của một nhân vật", false, true, 9, text("ten_nhan_vat", "Tên nhân vật đã sở hữu; bỏ trống để xem tổng quan", false))
 	add("uma-pulls", "Xem 10 đợt Scout gần nhất", false, true, 10)
 	add("uma-compare", "So bộ sưu tập của bạn với thành viên", false, true, 11, member(true))
 	add("uma-shop", "Cửa hàng danh hiệu bằng Carats trong game", false, true, 12)
@@ -116,7 +119,7 @@ func Definitions() []Definition {
 	add("uma-work", "Làm việc nhận Carats, mỗi 4 giờ", false, true, 16)
 	add("uma-quests", "Xem nhiệm vụ cộng đồng hôm nay", false, true, 17)
 	add("uma-claim", "Nhận thưởng nhiệm vụ đã hoàn thành", false, true, 18, choices(text("nhiem_vu", "Nhiệm vụ", true), "daily", "scout", "quiz", "work"))
-	add("uma-train", "Huấn luyện một nhân vật, 100 Carats/ngày", false, true, 19, text("ten_nhan_vat", "Nhân vật bạn sở hữu", true))
+	add("uma-train", "Tập một chỉ số, 100 Carats/lượt, mỗi ngày một lần", false, true, 19, text("ten_nhan_vat", "Nhân vật bạn sở hữu", true), choices(text("chi_so", "Bỏ trống để tự chọn chỉ số thấp nhất", false), domain.TrainingFocus[:]...))
 	add("uma-train-rank", "Bảng xếp hạng điểm huấn luyện", false, false, 20)
 	add("remind", "Nhắc việc qua DM, tối đa 10 nhắc đang chờ", false, true, 21, number("phut", "Sau bao nhiêu phút (1–43.200)", true), text("noi_dung", "Nội dung riêng tư, tối đa 500 ký tự", true))
 	add("reminders", "Xem các nhắc việc đang chờ", false, true, 22)
@@ -131,12 +134,19 @@ func Definitions() []Definition {
 	add("uma-home", "Mở bảng cá nhân với điểm danh, công việc và thưởng", false, true, 31)
 	add("uma-help", "Tìm lệnh theo nhóm bằng menu trợ giúp", false, true, 32)
 	add("uma-search", "Tìm tên nhân vật trong pool hiện tại", false, true, 33, text("tu_khoa", "Một phần tên nhân vật, tối đa 60 ký tự", true))
-	add("uma-collection-list", "Duyệt bộ sưu tập theo độ hiếm hoặc nhân vật yêu thích", false, true, 34, choices(text("bo_loc", "Nhóm nhân vật", false), "all", "1", "2", "3", "favorite"))
+	filter := text("bo_loc", "Nhóm nhân vật", false)
+	for _, item := range collectionFilters {
+		filter.Choices = append(filter.Choices, &discordgo.ApplicationCommandOptionChoice{Name: item.label, Value: item.value})
+	}
+	add("uma-collection-list", "Duyệt nhân vật, xem chỉ số, tập luyện và nâng sao", false, true, 34, filter)
 	add("uma-cooldowns", "Xem lịch điểm danh, công việc và huấn luyện", false, true, 35)
 	add("uma-claim-all", "Nhận mọi thưởng nhiệm vụ đã hoàn thành trong ngày", false, true, 36)
 	add("uma-goal", "Đặt hoặc xem mục tiêu tiết kiệm Carats", false, true, 37, number("carats", "Mục tiêu; 0 để bỏ, bỏ trống để xem", false))
 	add("remind-edit", "Đổi thời gian hoặc nội dung nhắc việc đang chờ", false, true, 38, text("ma", "Mã trong /reminders", true), number("phut", "Nhắc sau 1–43.200 phút kể từ bây giờ", false), text("noi_dung", "Nội dung mới, tối đa 500 ký tự", false))
 	add("poll-close", "Đóng sớm poll của bạn hoặc poll do bạn quản trị", false, true, 39, text("ma", "Mã poll trong kênh hiện tại", true))
 	add("poll-retract", "Rút phiếu của bạn khỏi poll đang mở", false, true, 40, text("ma", "Mã poll trong kênh hiện tại", true))
+	add("uma-pity", "Xem còn tối đa bao nhiêu lượt Scout để nhận nhân vật 3★", false, true, 41)
+	add("uma-shards", "Xem mảnh nhân vật và những ai đã đủ mảnh để nâng sao", false, true, 42, text("ten_nhan_vat", "Tên nhân vật; bỏ trống để xem tất cả nhân vật có mảnh", false))
+	add("uma-upgrade", "Xem trước chi phí nâng sao bằng mảnh và xác nhận bằng nút", false, true, 43, text("ten_nhan_vat", "Tên nhân vật; bỏ trống để xem các nhân vật đủ mảnh", false))
 	return defs
 }

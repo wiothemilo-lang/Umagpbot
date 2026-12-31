@@ -146,3 +146,46 @@ func TestLegacyPityUsesAllBatchesAndOnlyKnownDuplicates(t *testing.T) {
 		}
 	}
 }
+
+func TestFirstWriteMigratesWithoutLosingExtraFields(t *testing.T) {
+	s := testStore(t)
+	seedV20(t, s)
+	if _, err := s.DB.Exec(`UPDATE users SET profile=replace(profile, 'savings_goal', 'Savings_Goal') WHERE id='old'`); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	for i := range 2 {
+		if err := s.Transact(ctx, fmt.Sprint("write", i), func(tx *Tx) error {
+			p, err := tx.User("old")
+			if err != nil {
+				return err
+			}
+			p.SavingsGoal = 0
+			p.Shards["A"]--
+			if err = tx.SaveUser("old", p); err != nil {
+				return err
+			}
+			return tx.SaveUser("other", domain.NewProfile())
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var n int
+	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM users WHERE json_extract(profile, '$.extra')='untouched' AND id='old' AND json_extract(profile,'$.progression.shards.A')=8 AND json_type(profile,'$.savings_goal') IS NULL`).Scan(&n); err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM users WHERE json_type(profile, '$.extra') IS NOT NULL`).Scan(&n); err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	if p, err := s.User(ctx, "old"); err != nil || p.SavingsGoal != 0 {
+		t.Fatal("old goal returned", p.SavingsGoal, err)
+	}
+	for _, raw := range []string{`null`, `{} {}`, `{"carats":"abc"}`, `{"owned_chars":["A"],"progression":{"shards":{"A":5}}}`} {
+		if _, err := s.DB.Exec(`UPDATE users SET profile=? WHERE id='old'`, raw); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.User(ctx, "old"); err == nil {
+			t.Fatal("accepted a damaged profile")
+		}
+	}
+}
