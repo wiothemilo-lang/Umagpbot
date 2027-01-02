@@ -174,13 +174,13 @@ func (a *AI) SummarizeWeb(ctx context.Context, question string, at time.Time, so
 	for i := range result.Points {
 		p := &result.Points[i]
 		p.Text = strings.Join(strings.Fields(p.Text), " ")
-		if p.Source < 1 || p.Source > len(sources) || p.Text == "" || utf8.RuneCountInString(p.Text) > 400 || unsafeResponse.MatchString(p.Text) || strings.ContainsAny(p.Text, "[]") {
+		if p.Source < 1 || p.Source > len(sources) || p.Text == "" || utf8.RuneCountInString(p.Text) >= 300 || unsafeResponse.MatchString(p.Text) || strings.ContainsAny(p.Text, "[]") {
 			return nil, ErrNoEvidence
 		}
 		source := sources[p.Source-1]
 		p.Quote = strings.Join(strings.Fields(p.Quote), " ")
 		// Check the reference against this exact result, not the combined prompt.
-		if n := utf8.RuneCountInString(p.Quote); n < 6 || n > 160 ||
+		if n := utf8.RuneCountInString(p.Quote); n < 6 || n > 120 ||
 			!strings.Contains(source.Title, p.Quote) && !strings.Contains(strings.Join(strings.Fields(source.Excerpt), " "), p.Quote) {
 			return nil, ErrNoEvidence
 		}
@@ -207,5 +207,5 @@ func (a *AI) ReadPage(ctx context.Context, question, rawURL string) (string, err
 	if len(text) > 12000 || unsafeResponse.MatchString(text) {
 		return "", ErrNoEvidence
 	}
-	return domain.ClipUTF16(text, 1800), nil
+	return domain.ClipUTF16(text, 1500), nil
 }

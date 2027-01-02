@@ -88,13 +88,13 @@ func (b *Bot) portraits(ctx context.Context, names []string) map[string][]byte {
 	return out
 }
 func (b *Bot) scout(r *Request, n int) error {
-	if err := b.limited(r.User.ID, "scout", 3*time.Second); err != nil {
-		return err
-	}
 	if err := b.beginImage(); err != nil {
 		return err
 	}
 	defer func() { <-b.imageJobs }()
+	if err := b.limited(r.User.ID, "scout", 3*time.Second); err != nil {
+		return err
+	}
 	pulls, p, err := b.Game.Roll(r.Ctx, r.Key(), r.User.ID, n, b.Uma.Pool())
 	if err != nil {
 		return err
@@ -330,17 +330,35 @@ func (b *Bot) publishSession(r *Request, s domain.Session, e *discordgo.MessageE
 		files = append(files, attachment)
 	}
 	msg, err := r.Reply("", e, components, files...)
-	if err != nil {
-		_ = b.Store.Transact(r.Ctx, "", func(t *store.Tx) error {
+	// Discord may have confirmed the reply just as the interaction context
+	// reached its deadline. Persist the session state with an independent
+	// short context so a failed reply never orphans an active session and a
+	// delivered message is always bound to its buttons.
+	persistCtx, cancel := context.WithTimeout(b.ctx, 5*time.Second)
+	defer cancel()
+	if err != nil || msg == nil || msg.ID == "" {
+		_ = b.Store.Transact(persistCtx, "", func(t *store.Tx) error {
 			_, e := t.Exec("UPDATE sessions SET state='cancelled' WHERE id=? AND state='active'", s.ID)
 			return e
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		return errors.New("không xác nhận được tin nhắn phiên tương tác")
 	}
-	return b.Store.Transact(r.Ctx, "", func(t *store.Tx) error {
+	err = b.Store.Transact(persistCtx, "", func(t *store.Tx) error {
 		_, e := t.Exec("UPDATE sessions SET message=? WHERE id=?", msg.ID, s.ID)
 		return e
 	})
+	if err != nil {
+		cleanupCtx, cleanupCancel := context.WithTimeout(b.ctx, 5*time.Second)
+		defer cleanupCancel()
+		_ = b.Store.Transact(cleanupCtx, "", func(t *store.Tx) error {
+			_, e := t.Exec("UPDATE sessions SET state='cancelled' WHERE id=? AND state='active' AND message=''", s.ID)
+			return e
+		})
+	}
+	return err
 }
 func giveawayButtons(id string, n int) []discordgo.MessageComponent {
 	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: fmt.Sprintf("Tham gia (%d)", n), Style: discordgo.SuccessButton, CustomID: "giveaway:" + id}}}}

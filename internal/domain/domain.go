@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 )
 
 var VN = time.FixedZone("Asia/Ho_Chi_Minh", 7*60*60)
@@ -17,12 +18,61 @@ const MaxBalance int64 = 9_000_000_000_000
 
 func Date(t time.Time) string { return t.In(VN).Format("2006-01-02") }
 func Clip(s string, n int) string {
+	if n <= 0 {
+		return ""
+	}
 	r := []rune(s)
 	if len(r) <= n {
 		return s
 	}
-	return string(r[:n])
+	used := 0
+	for used < len(r) {
+		end := nextCluster(r, used)
+		if end > n {
+			if used == 0 {
+				return string(r[:end])
+			}
+			break
+		}
+		used = end
+	}
+	return string(r[:used])
 }
+
+// nextCluster returns the end of one extended grapheme cluster, keeping
+// combining marks, variation selectors, emoji modifiers, ZWJ sequences and
+// regional-indicator flag pairs intact when clipping.
+func nextCluster(r []rune, start int) int {
+	i := start + 1
+	if r[start] == '\r' && i < len(r) && r[i] == '\n' {
+		i++
+	}
+	if isRegionalIndicator(r[start]) && i < len(r) && isRegionalIndicator(r[i]) {
+		i++
+	}
+	for i < len(r) {
+		switch c := r[i]; {
+		case c == '\u200d': // ZWJ: keep the joined base or emoji with its predecessor
+			i++
+			if i < len(r) {
+				i++
+			}
+		case isExtend(c):
+			i++
+		default:
+			return i
+		}
+	}
+	return i
+}
+
+func isExtend(r rune) bool {
+	return unicode.Is(unicode.Mn, r) || unicode.Is(unicode.Mc, r) || unicode.Is(unicode.Me, r) ||
+		(r >= 0xfe00 && r <= 0xfe0f) || (r >= 0xe0100 && r <= 0xe01ef) ||
+		(r >= 0x1f3fb && r <= 0x1f3ff) || (r >= 0xe0020 && r <= 0xe007f)
+}
+
+func isRegionalIndicator(r rune) bool { return r >= 0x1f1e6 && r <= 0x1f1ff }
 
 // ClipUTF16 follows Discord's text limits while preserving complete Unicode code points.
 func ClipUTF16(s string, limit int) string {

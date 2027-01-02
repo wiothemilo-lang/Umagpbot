@@ -2,8 +2,18 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const input = resolve(process.argv[2] ?? 'docs/ui-payloads.json');
-const output = resolve(process.argv[3] ?? 'docs/ui-preview.html');
+const args = process.argv.slice(2);
+const usage = 'Usage: node tools/ui-preview.mjs [input.json] [output.html]';
+if (args.includes('--help') || args.includes('-h')) {
+  console.log(usage);
+  process.exit(0);
+}
+if (args.length > 2) {
+  console.error(usage);
+  process.exit(1);
+}
+const input = resolve(args[0] ?? 'docs/ui-payloads.json');
+const output = resolve(args[1] ?? 'docs/ui-preview.html');
 const data = JSON.stringify(JSON.parse(await readFile(input, 'utf8'))).replaceAll('<', '\\u003c');
 
 function preview() {
@@ -25,7 +35,7 @@ function preview() {
   for (const [key, payload] of Object.entries(fixtures)) {
     if (!validate(payload)) throw new Error('Invalid sample payload: ' + key);
     if (key !== 'runner' && !key.startsWith('runner: ')) continue;
-    const focus = payload.components.flatMap(row => row.components).find(c => c.custom_id.includes(':focus:'));
+    const focus = payload.components.flatMap(row => row.components).find(c => c.custom_id?.includes(':focus:'));
     const id = focus?.custom_id.split(':').at(-1).split('.')[1];
     if (!id || cardSuffix.has(id)) throw new Error('Invalid sample card: ' + key);
     cardSuffix.set(id, key.slice('runner'.length));

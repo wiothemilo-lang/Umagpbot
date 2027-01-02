@@ -37,6 +37,34 @@ func TestToggle(t *testing.T) {
 	}
 }
 
+func TestClipKeepsGraphemeClusters(t *testing.T) {
+	const family = "👨‍👩‍👧‍👦"
+	const flag = "🇻🇳"
+	cases := []struct {
+		in   string
+		n    int
+		want string
+	}{
+		{"e\u0301x", 1, "e\u0301"}, // combining mark cannot be split
+		{"e\u0301x", 2, "e\u0301"}, // next cluster does not fit
+		{"ae\u0301b", 2, "a"},      // never cut before the combining mark
+		{"a❤️b", 2, "a"},           // variation selector stays with the heart
+		{"a👍🏽b", 2, "a"},           // emoji modifier is part of the cluster
+		{"ab" + family, 4, "ab"},   // ZWJ family is atomic
+		{family + "x", 3, family},  // fallback keeps the first cluster whole
+		{"x" + flag + "y", 2, "x"}, // regional-indicator flag is atomic
+		{flag + "z", 1, flag},      // fallback keeps the flag whole
+		{"a\r\nb", 3, "a\r\n"},     // CRLF pair is not split
+		{"abc", 0, ""},             // non-positive limit is empty
+		{"日本語 Việt 🏇", 3, "日本語"},   // unchanged ASCII/CJK behavior
+	}
+	for _, tc := range cases {
+		if got := Clip(tc.in, tc.n); got != tc.want {
+			t.Errorf("Clip(%q, %d) = %q, want %q", tc.in, tc.n, got, tc.want)
+		}
+	}
+}
+
 func TestDiscordUnicodeLimits(t *testing.T) {
 	if got := ClipUTF16("🏇🏇A", 3); got != "🏇" {
 		t.Fatal(got)

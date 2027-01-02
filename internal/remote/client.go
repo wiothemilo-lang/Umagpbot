@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -35,8 +37,37 @@ func (t *serviceTransport) CloseIdleConnections() {
 	t.gemini.CloseIdleConnections()
 }
 
+var nonPublicPrefixes = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),       // "this network"
+	netip.MustParsePrefix("100.64.0.0/10"),   // CGNAT shared address space
+	netip.MustParsePrefix("192.0.2.0/24"),    // TEST-NET-1 documentation
+	netip.MustParsePrefix("198.18.0.0/15"),   // benchmarking
+	netip.MustParsePrefix("198.51.100.0/24"), // TEST-NET-2 documentation
+	netip.MustParsePrefix("203.0.113.0/24"),  // TEST-NET-3 documentation
+	netip.MustParsePrefix("240.0.0.0/4"),     // reserved and broadcast
+	netip.MustParsePrefix("100::/64"),        // discard-only
+	netip.MustParsePrefix("2001:2::/48"),     // benchmarking
+	netip.MustParsePrefix("2001:db8::/32"),   // documentation
+	netip.MustParsePrefix("3fff::/20"),       // documentation
+	netip.MustParsePrefix("fec0::/10"),       // deprecated site-local
+}
+
 func publicIP(ip net.IP) bool {
-	return ip.IsGlobalUnicast() && !ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast() && !ip.IsUnspecified()
+	addr, ok := netip.AddrFromSlice(ip)
+	if !ok {
+		return false
+	}
+	addr = addr.Unmap()
+	if !addr.IsGlobalUnicast() || addr.IsPrivate() || addr.IsLoopback() || addr.IsLinkLocalUnicast() ||
+		addr.IsLinkLocalMulticast() || addr.IsInterfaceLocalMulticast() || addr.IsMulticast() || addr.IsUnspecified() {
+		return false
+	}
+	for _, prefix := range nonPublicPrefixes {
+		if prefix.Contains(addr) {
+			return false
+		}
+	}
+	return true
 }
 func New() *Client {
 	dialer := &net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}
@@ -121,7 +152,15 @@ func (c *Client) Do(ctx context.Context, method, u string, body []byte, headers 
 	if resp.StatusCode != 200 {
 		return nil, "", &HTTPError{resp.StatusCode, resp.Header.Get("Retry-After")}
 	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if limit < 0 {
+		return nil, "", errors.New("phản hồi vượt giới hạn dung lượng")
+	}
+	n := limit + 1
+	if n < 0 {
+		// limit == math.MaxInt64 would overflow int64; read the whole body.
+		n = math.MaxInt64
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, n))
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, "", ctx.Err()

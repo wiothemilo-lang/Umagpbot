@@ -2,6 +2,7 @@ package game
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"sync"
@@ -202,5 +203,53 @@ func BenchmarkSQLiteUpdate10000(b *testing.B) {
 		}); err != nil {
 			b.Fatal(err)
 		}
+	}
+}
+
+func TestWorkAndClaimDoNotLeakRewardOnError(t *testing.T) {
+	g := service(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 29, 10, 0, 0, 0, domain.VN)
+	g.Now = func() time.Time { return now }
+
+	p, reward, err := g.Work(ctx, "work-1", "u1")
+	if err != nil || reward < 400 || reward > 800 || p.Carats != 15000+reward {
+		t.Fatal(p.Carats, reward, err)
+	}
+	// duplicate key must not report a reward
+	p2, reward2, err := g.Work(ctx, "work-1", "u1")
+	if !errors.Is(err, domain.ErrDuplicate) || reward2 != 0 {
+		t.Fatal(p2.Carats, reward2, err)
+	}
+	// cooldown must not report a reward
+	_, reward3, err := g.Work(ctx, "work-2", "u1")
+	if err == nil || reward3 != 0 {
+		t.Fatal(reward3, err)
+	}
+
+	// claim setup: give daily progress
+	if err := g.Store.Transact(ctx, "", func(tx *store.Tx) error {
+		p, e := tx.User("u2")
+		if e != nil {
+			return e
+		}
+		p.Progress(now, "daily", 1)
+		return tx.SaveUser("u2", p)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := g.Claim(ctx, "claim-1", "u2", "daily")
+	if err != nil || got != 200 {
+		t.Fatal(got, err)
+	}
+	// duplicate key must not report a reward
+	got2, err := g.Claim(ctx, "claim-1", "u2", "daily")
+	if !errors.Is(err, domain.ErrDuplicate) || got2 != 0 {
+		t.Fatal(got2, err)
+	}
+	// already claimed (different key) must not report a reward
+	got3, err := g.Claim(ctx, "claim-2", "u2", "daily")
+	if err == nil || got3 != 0 {
+		t.Fatal(got3, err)
 	}
 }

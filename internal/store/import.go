@@ -95,10 +95,16 @@ func (s *Store) ImportLegacy(ctx context.Context, userPath, newsPath string) (Im
 			return err
 		}
 		for _, id := range news.Seen {
-			if _, err := t.Exec("INSERT OR IGNORE INTO news(id,payload,state,at) VALUES(?,'{}','seen',?)", id, time.Now().Unix()); err != nil {
+			if id == "" {
+				return errors.New("seen id import không hợp lệ")
+			}
+			r, err := t.Exec("INSERT OR IGNORE INTO news(id,payload,state,at) VALUES(?,'{}','seen',?)", id, time.Now().Unix())
+			if err != nil {
 				return err
 			}
-			result.Seen++
+			if n, _ := r.RowsAffected(); n > 0 {
+				result.Seen++
+			}
 		}
 		for _, text := range news.Recent {
 			if _, err := t.Exec("INSERT INTO recent(text) VALUES(?)", text); err != nil {
@@ -112,17 +118,29 @@ func (s *Store) ImportLegacy(ctx context.Context, userPath, newsPath string) (Im
 			if parsed, err := time.ParseInLocation("02/01/2006 15:04", art.Date, domain.VN); err == nil {
 				at = parsed
 			}
-			if _, err := t.Exec("INSERT OR IGNORE INTO news(id,payload,state,at) VALUES(?,?,'archive',?)", art.ID, string(Encode(art)), at.Unix()); err != nil {
+			r, err := t.Exec("INSERT OR IGNORE INTO news(id,payload,state,at) VALUES(?,?,'archive',?)", art.ID, string(Encode(art)), at.Unix())
+			if err != nil {
 				return err
 			}
-			result.Archive++
+			if n, _ := r.RowsAffected(); n > 0 {
+				result.Archive++
+			}
 		}
 		for message, users := range news.Likes {
+			if message == "" {
+				return errors.New("like import không hợp lệ")
+			}
 			for _, id := range users {
-				if _, err := t.Exec("INSERT OR IGNORE INTO likes(message_id,user_id) VALUES(?,?)", message, id); err != nil {
+				if id == "" {
+					return errors.New("like import không hợp lệ")
+				}
+				r, err := t.Exec("INSERT OR IGNORE INTO likes(message_id,user_id) VALUES(?,?)", message, id)
+				if err != nil {
 					return err
 				}
-				result.Likes++
+				if n, _ := r.RowsAffected(); n > 0 {
+					result.Likes++
+				}
 			}
 		}
 		return t.Set("legacy_imported_at", time.Now().UTC().Format(time.RFC3339))
@@ -139,6 +157,9 @@ func (s *Store) Seen(ctx context.Context, id string) (bool, error) {
 	return n > 0, err
 }
 func (s *Store) RecordNews(ctx context.Context, a domain.Article, fingerprint, state, message string) error {
+	if a.ID == "" {
+		return errors.New("news id rỗng")
+	}
 	return s.Transact(ctx, "", func(t *Tx) error {
 		_, err := t.Exec("INSERT INTO news(id,payload,fingerprint,state,message_id,at) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,fingerprint=excluded.fingerprint,state=excluded.state,message_id=excluded.message_id", a.ID, string(Encode(a)), fingerprint, state, message, time.Now().Unix())
 		if err != nil {
@@ -190,6 +211,9 @@ func (s *Store) Archive(ctx context.Context) ([]domain.Article, error) {
 	return out, rows.Err()
 }
 func (s *Store) Like(ctx context.Context, key, message, user string) (count int, err error) {
+	if message == "" || user == "" {
+		return 0, errors.New("like key rỗng")
+	}
 	err = s.Transact(ctx, key, func(t *Tx) error {
 		var exists int
 		if e := t.Row("SELECT COUNT(*) FROM likes WHERE message_id=? AND user_id=?", message, user).Scan(&exists); e != nil {

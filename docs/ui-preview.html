@@ -62,7 +62,7 @@ summary{cursor:pointer;min-height:44px;padding:10px 0}pre{white-space:pre-wrap;w
   for (const [key, payload] of Object.entries(fixtures)) {
     if (!validate(payload)) throw new Error('Invalid sample payload: ' + key);
     if (key !== 'runner' && !key.startsWith('runner: ')) continue;
-    const focus = payload.components.flatMap(row => row.components).find(c => c.custom_id.includes(':focus:'));
+    const focus = payload.components.flatMap(row => row.components).find(c => c.custom_id?.includes(':focus:'));
     const id = focus?.custom_id.split(':').at(-1).split('.')[1];
     if (!id || cardSuffix.has(id)) throw new Error('Invalid sample card: ' + key);
     cardSuffix.set(id, key.slice('runner'.length));

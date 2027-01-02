@@ -101,6 +101,8 @@ func (a *AI) generate(ctx context.Context, prompt string, opts generation) (stri
 			}
 			if (he.Status == 503 || he.Status == 502) && attempt < 2 {
 				delay := max(he.Delay(attempt), RetryDelay(he.RetryAfter, a.now()))
+				// HTTPError.Delay already caps Retry-After at 30s; keep that cap.
+				delay = min(delay, 30*time.Second)
 				if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) <= delay {
 					return "", err
 				}

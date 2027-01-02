@@ -115,10 +115,12 @@ func (b *Bot) finishSession(ctx context.Context, id string) (s domain.Session, e
 		case "race":
 			race, e := store.Decode[Race](s.Payload)
 			if e != nil {
-				return e
+				s.State = "cancelled"
+				return t.SaveSession(s)
 			}
 			if race.Bet < 100 || race.Bet > 5000 || len(race.Runners) < 2 {
-				return errors.New("dữ liệu cuộc đua không hợp lệ")
+				s.State = "cancelled"
+				return t.SaveSession(s)
 			}
 			if race.Winner < 0 {
 				if !race.Started {
@@ -127,7 +129,8 @@ func (b *Bot) finishSession(ctx context.Context, id string) (s domain.Session, e
 					race.Event = "📣 XUẤT PHÁT!"
 				} else {
 					if len(race.Positions) != len(race.Runners) {
-						return errors.New("vị trí cuộc đua không hợp lệ")
+						s.State = "cancelled"
+						return t.SaveSession(s)
 					}
 					for i := range race.Positions {
 						roll := rand.Float64()
@@ -155,7 +158,8 @@ func (b *Bot) finishSession(ctx context.Context, id string) (s domain.Session, e
 				s.Payload = store.Encode(race)
 			}
 			if race.Winner < 0 || race.Winner >= len(race.Runners) || race.Bet < 100 || race.Bet > 5000 {
-				return errors.New("dữ liệu cuộc đua không hợp lệ")
+				s.State = "cancelled"
+				return t.SaveSession(s)
 			}
 			for uid, picked := range race.Bets {
 				if picked != race.Winner {
@@ -163,10 +167,12 @@ func (b *Bot) finishSession(ctx context.Context, id string) (s domain.Session, e
 				}
 				p, e := t.User(uid)
 				if e != nil {
-					return e
+					slog.Warn("race payout skipped", "session", id, "error", e)
+					continue
 				}
 				if e = t.Change(uid, &p, race.Bet*3, "Thắng cuộc đua "+id); e != nil {
-					return e
+					slog.Warn("race payout skipped", "session", id, "error", e)
+					continue
 				}
 				if e = t.SaveUser(uid, p); e != nil {
 					return e
@@ -175,7 +181,8 @@ func (b *Bot) finishSession(ctx context.Context, id string) (s domain.Session, e
 		case "giveaway":
 			g, e := store.Decode[Giveaway](s.Payload)
 			if e != nil {
-				return e
+				s.State = "cancelled"
+				return t.SaveSession(s)
 			}
 			var pool []string
 			for uid := range g.Participants {
@@ -187,7 +194,8 @@ func (b *Bot) finishSession(ctx context.Context, id string) (s domain.Session, e
 			s.Payload = store.Encode(g)
 		case "quiz", "guess", "poll", "announce", "pvp":
 		default:
-			return errors.New("phiên không hỗ trợ kết thúc tự động")
+			s.State = "cancelled"
+			return t.SaveSession(s)
 		}
 		s.State = "closed"
 		return t.SaveSession(s)

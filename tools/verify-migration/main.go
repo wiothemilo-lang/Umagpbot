@@ -24,6 +24,9 @@ func run() error {
 	source := flag.String("source", "", "Directory containing the original user_data.json and seen_news.json")
 	db := flag.String("db", "", "SQLite import or snapshot to open read-only")
 	flag.Parse()
+	if flag.NArg() > 0 {
+		return fmt.Errorf("unexpected positional arguments: %q", flag.Args())
+	}
 	if *source == "" || *db == "" {
 		return errors.New("--source and --db are required")
 	}

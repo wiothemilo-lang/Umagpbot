@@ -37,7 +37,22 @@ func existingDB(path, mode string) (*sql.DB, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
+	if _, err := db.Exec("PRAGMA busy_timeout=5000"); err != nil {
+		db.Close()
+		return nil, err
+	}
 	return db, nil
+}
+
+func dirEntryRegular(entry os.DirEntry) (bool, error) {
+	if t := entry.Type(); t != 0 {
+		return t.IsRegular(), nil
+	}
+	info, err := entry.Info()
+	if err != nil {
+		return false, err
+	}
+	return info.Mode().IsRegular(), nil
 }
 
 func verifySnapshot(ctx context.Context, path string) error {
@@ -61,11 +76,12 @@ func verifySnapshot(ctx context.Context, path string) error {
 		return errors.New("daily snapshot failed SQLite quick_check")
 	}
 	// A valid but unrelated SQLite file must not trigger pruning.
+	required := []string{"meta", "users", "operations", "ledger", "pulls", "settings", "news", "recent", "likes", "sessions", "feedback", "teams", "league_matches"}
 	var count int
-	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('users','settings','operations','ledger','news','sessions','pulls')`).Scan(&count); err != nil {
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('meta','users','operations','ledger','pulls','settings','news','recent','likes','sessions','feedback','teams','league_matches')`).Scan(&count); err != nil {
 		return err
 	}
-	if count != 7 {
+	if count != len(required) {
 		return errors.New("unexpected daily snapshot schema")
 	}
 	return nil
@@ -142,7 +158,11 @@ func (s *Store) DailyBackup(ctx context.Context, now time.Time, keep int) (Daily
 	}
 	for i := len(entries) - 1; i >= 0; i-- {
 		entry := entries[i]
-		if !entry.Type().IsRegular() || entry.Name() > name {
+		regular, err := dirEntryRegular(entry)
+		if err != nil {
+			return result, err
+		}
+		if !regular || entry.Name() > name {
 			continue
 		}
 		if d, err := time.Parse(dailyLayout, entry.Name()); err != nil || d.Format(dailyLayout) != entry.Name() {

@@ -302,6 +302,9 @@ func (s *Store) PullHistory(ctx context.Context, id string) ([]json.RawMessage, 
 	return out, rows.Err()
 }
 func (s *Store) Backup(ctx context.Context, path string) error {
+	if path == "" {
+		return errors.New("đường dẫn backup rỗng")
+	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		return errors.New("đường dẫn backup đã tồn tại hoặc không truy cập được")
 	}

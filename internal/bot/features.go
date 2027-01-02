@@ -24,7 +24,7 @@ func (b *Bot) feature(r *Request, name string) error {
 	case "uma-pity":
 		return b.pityPanel(r, time.Now().Add(panelLifetime).Unix())
 	case "uma-shards", "uma-upgrade":
-		if query := r.String("ten_nhan_vat", ""); query != "" {
+		if query := strings.TrimSpace(r.String("ten_nhan_vat", "")); query != "" {
 			return b.ownedCharacter(r, query)
 		}
 		filter := "shards"
@@ -33,7 +33,7 @@ func (b *Bot) feature(r *Request, name string) error {
 		}
 		return b.collectionList(r, filter, 0, time.Now().Add(panelLifetime).Unix())
 	case "uma-stats":
-		if query := r.String("ten_nhan_vat", ""); query != "" {
+		if query := strings.TrimSpace(r.String("ten_nhan_vat", "")); query != "" {
 			return b.ownedCharacter(r, query)
 		}
 	}
@@ -251,7 +251,7 @@ func (b *Bot) feature(r *Request, name string) error {
 		_, err = r.Reply("Hồ sơ, đội hình và điểm tuần nếu có, 20 giao dịch và 10 đợt Scout gần nhất của bạn.", nil, nil, file("my-umagp-data.json", raw))
 		return err
 	case "uma-favorite", "uma-wishlist":
-		if query := r.String("ten_nhan_vat", ""); query != "" {
+		if query := strings.TrimSpace(r.String("ten_nhan_vat", "")); query != "" {
 			added, err := b.Game.Favorite(r.Ctx, key, id, query, name == "uma-wishlist", b.Uma.All())
 			if err != nil {
 				return err
@@ -279,8 +279,9 @@ func (b *Bot) feature(r *Request, name string) error {
 		return r.Embed("Thành tựu", game.List(p.Achievements()))
 	case "uma-streak":
 		streak := p.Streak
-		today := domain.Date(time.Now())
-		yesterday := domain.Date(time.Now().AddDate(0, 0, -1))
+		now := b.Game.Now()
+		today := domain.Date(now)
+		yesterday := domain.Date(now.AddDate(0, 0, -1))
 		if p.LastDaily != today && p.LastDaily != yesterday {
 			streak = 0
 		}

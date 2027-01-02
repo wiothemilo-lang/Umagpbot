@@ -155,6 +155,9 @@ func (b *Bot) askSources(r *Request, question, keywords, scope string) error {
 		report.Results[i].Excerpt = ""
 	}
 	for _, point := range points {
+		if point.Source < 1 || point.Source > len(report.Results) {
+			continue
+		}
 		lines = append(lines, fmt.Sprintf("%s **[%d]**", webPlain(point.Text, 400), point.Source))
 		item := &report.Results[point.Source-1]
 		if item.Excerpt == "" {
@@ -163,6 +166,13 @@ func (b *Bot) askSources(r *Request, question, keywords, scope string) error {
 	}
 	if _, timely := search.QueryIntent(question); timely && scope == "web" {
 		lines = append(lines, "Chỉ mục web không cung cấp ngày đăng. Hãy mở bài gốc để kiểm tra thời điểm cập nhật.")
+	}
+	if len(lines) == 0 {
+		if err := replySources(r, "Nguồn tham khảo", "Chưa đủ căn cứ để trả lời có trích dẫn. Hãy thử từ khóa cụ thể hơn hoặc gửi link bài viết.", report, true); err != nil {
+			return err
+		}
+		b.webFallbacks.Add(1)
+		return nil
 	}
 	err = replySources(r, "Gemini · Tra cứu có nguồn", strings.Join(lines, "\n\n"), report, true)
 	if err == nil && b.webCited.Add(1) == 1 {

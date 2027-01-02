@@ -30,6 +30,12 @@ func Load() (Config, error) {
 		return d
 	}
 	c := Config{Token: get("DISCORD_TOKEN", ""), GeminiKey: get("GEMINI_API_KEY", ""), GeminiModel: get("GEMINI_MODEL", "gemini-3.5-flash-lite"), GuildID: get("GUILD_ID", ""), NewsChannel: get("NEWS_CHANNEL_ID", ""), PingRole: get("PING_ROLE_ID", ""), DBPath: get("DB_PATH", "data/umagp.db"), HealthAddr: get("HEALTH_ADDR", "127.0.0.1:8080"), XEN: get("X_ENG_RSS_URL", ""), XJP: get("X_JP_RSS_URL", ""), Facebook: get("FB_RSS_URL", ""), FallbackBanner: get("FALLBACK_BANNER", "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3224770/header.jpg")}
+	if c.DBPath == "" {
+		c.DBPath = "data/umagp.db"
+	}
+	if c.GeminiModel == "" {
+		c.GeminiModel = "gemini-3.5-flash-lite"
+	}
 	for k, v := range map[string]*string{"GUILD_ID": &c.GuildID, "NEWS_CHANNEL_ID": &c.NewsChannel, "PING_ROLE_ID": &c.PingRole} {
 		if *v == "0" {
 			*v = ""
@@ -66,11 +72,11 @@ func Load() (Config, error) {
 		return c, fmt.Errorf("POLL_MINUTES phải trong 1..1440")
 	}
 	c.Poll = time.Duration(minutes) * time.Minute
-	for _, s := range []string{c.XEN, c.XJP, c.Facebook, c.FallbackBanner} {
+	for key, s := range map[string]string{"X_ENG_RSS_URL": c.XEN, "X_JP_RSS_URL": c.XJP, "FB_RSS_URL": c.Facebook, "FALLBACK_BANNER": c.FallbackBanner} {
 		if s != "" {
 			u, e := url.Parse(s)
 			if e != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-				return c, fmt.Errorf("URL cấu hình không hợp lệ")
+				return c, fmt.Errorf("%s phải là URL http/https hợp lệ", key)
 			}
 		}
 	}
