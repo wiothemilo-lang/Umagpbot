@@ -52,9 +52,9 @@ docker compose build
 ```
 
 `Dockerfile` mặc định `VERSION=dev`, nên image build bằng lệnh trên sẽ in
-`version=dev` trong log và trong kết quả `--check`. Để khớp mức
-`version=2.2.0` ở mục nâng cấp, truyền build arg đúng phiên bản đang triển
-khai, ví dụ `docker compose build --build-arg VERSION=2.2.0`.
+`version=dev` trong log và trong kết quả `--check`. Để khớp phiên bản đang phát
+hành (ví dụ `2.2.1`), truyền build arg đúng phiên bản đang triển khai, ví dụ
+`docker compose build --build-arg VERSION=2.2.1`.
 
 Nếu chuyển dữ liệu, dừng bot cũ rồi import vào volume **trước** khi bật dịch vụ:
 

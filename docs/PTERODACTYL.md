@@ -58,9 +58,9 @@ commit đã thêm launcher, giữ nguyên `.env`, `data/` và các file đang d�
 bot, backup dữ liệu rồi pull bản đã kiểm thử; launcher sẽ dùng asset tương ứng
 manifest của commit mới. Không dùng `git reset --hard` để xử lý thay đổi chưa rõ.
 
-**Cập nhật từ v2.0.x hoặc v2.1.0 lên v2.2.0:**
+**Cập nhật từ v2.0.x, v2.1.0 hoặc v2.2.0 lên v2.2.1:**
 
-1. Kiểm tra GitHub Releases đã có `v2.2.0` và binary Linux. Dùng **Stop**,
+1. Kiểm tra GitHub Releases đã có `v2.2.1` và binary Linux. Dùng **Stop**,
    chờ tiến trình dừng rồi nén đúng thư mục `data/` trong **Files**. Để bản nén
    ngoài `data/` và tải về nơi riêng. Giữ các bản cũ, `.env`, JSON và cache.
 2. Trong **Startup**, bật **Auto Update**. Giữ `main`, `index.js`, Node.js 25
@@ -68,7 +68,7 @@ manifest của commit mới. Không dùng `git reset --hard` để xử lý thay
    Khi Git đã cập nhật, trả **Auto Update** về **Disabled**. Không cần restart
    để lưu tùy chọn này. Nếu Git báo xung đột, giữ dữ liệu và kiểm tra trước khi tiếp tục.
 3. Xác nhận `mode=live`, `UmaGP SQLite state`, `UmaGP ready commands=88
-   new_features=48 version=2.2.0` và `UmaGP SQLite snapshot verified`. Lịch tin
+   new_features=48 version=2.2.1` và `UmaGP SQLite snapshot verified`. Lịch tin
    lấy theo cấu hình SQLite hiện có. Dùng `/uma-home` và `/bot-health` để kiểm tra.
    Xem [nâng cấp hồ sơ và khôi phục](OPERATIONS.md#nâng-cấp-lên-v220).
 

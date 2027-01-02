@@ -29,10 +29,10 @@ Kết quả benchmark Python trong `docs/baseline.json` là hồ sơ lịch sử
 cũ chỉ đo triển khai Python; việc đổi nó thành Go sẽ thay đổi đối tượng đo.
 Các benchmark Go được duy trì trong `internal/game` và `internal/render`.
 
-### Bản phát hành v2.2.0
+### Bản phát hành v2.2.1
 
 `tools/validate.ps1` lấy phiên bản từ `deploy/release.json`. Khi chuẩn bị bản mới
-trên Windows, truyền `-Version 2.2.0 -Race` trước khi cập nhật manifest. Script
+trên Windows, truyền `-Version 2.2.1 -Race` trước khi cập nhật manifest. Script
 dùng `-trimpath -buildvcs=false`, cô lập thư mục chạy các lệnh SQLite, xuất
 `docs/validation-results.json` và tạo hai binary trong `dist/`. Đối chiếu SHA-256
 với artifact Linux của workflow `Node launcher` trước khi phát hành.
