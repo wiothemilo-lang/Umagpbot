@@ -19,6 +19,7 @@ func (t *Tx) decodeProfile(id, raw string, defaults domain.Profile) (domain.Prof
 	decoder := json.NewDecoder(strings.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&p); err == nil {
+		delete(t.extraFields, id)
 		return p, nil
 	}
 	// Only pay the cost of a second decode for nonstandard profiles. Reject
@@ -43,6 +44,8 @@ func (t *Tx) decodeProfile(id, raw string, defaults domain.Profile) (domain.Prof
 			t.extraFields = make(map[string]map[string]json.RawMessage)
 		}
 		t.extraFields[id] = extra
+	} else {
+		delete(t.extraFields, id)
 	}
 	return p, nil
 }

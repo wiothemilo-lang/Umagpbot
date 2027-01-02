@@ -18,6 +18,7 @@ import (
 	"github.com/wiothemilo-lang/Umagpbot/internal/config"
 	"github.com/wiothemilo-lang/Umagpbot/internal/render"
 	"github.com/wiothemilo-lang/Umagpbot/internal/store"
+	"github.com/wiothemilo-lang/Umagpbot/internal/validation"
 )
 
 var version = "dev"
@@ -84,11 +85,19 @@ func run() error {
 	}
 	defer b.Close()
 	if *check {
+		raw, err := json.Marshal(bot.Definitions())
+		if err != nil {
+			return err
+		}
+		contract, err := validation.CheckCommands(raw)
+		if err != nil {
+			return fmt.Errorf("command contract: %w", err)
+		}
 		users, err := s.Count(context.Background())
 		if err != nil {
 			return err
 		}
-		return json.NewEncoder(os.Stdout).Encode(map[string]any{"version": version, "commands": len(bot.Definitions()), "new_features": bot.NewFeatureCount, "profiles": users, "discord_token_configured": cfg.Token != "", "gemini_key_configured": cfg.GeminiKey != "", "mode": "offline validation"})
+		return json.NewEncoder(os.Stdout).Encode(map[string]any{"version": version, "commands": len(bot.Definitions()), "new_features": bot.NewFeatureCount, "original_commands_matched": contract.OriginalCommands, "profiles": users, "discord_token_configured": cfg.Token != "", "gemini_key_configured": cfg.GeminiKey != "", "mode": "offline validation"})
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

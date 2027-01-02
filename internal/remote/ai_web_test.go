@@ -180,3 +180,84 @@ func TestGeminiDeadlineAndOrigin(t *testing.T) {
 		t.Fatal(answer, err, calls, c.HTTP.Timeout)
 	}
 }
+
+func TestWebSchemaUsesProtoEnumTypes(t *testing.T) {
+	// generateContent's responseSchema is google.ai.generativelanguage Schema,
+	// whose Type enum names are uppercase (STRING, OBJECT, ARRAY, ...).
+	// responseJsonSchema is the lowercase JSON Schema field; this code uses
+	// responseSchema.
+	raw, err := json.Marshal(webSchema())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(raw)
+	for _, want := range []string{`"type":"OBJECT"`, `"type":"ARRAY"`, `"type":"STRING"`, `"type":"INTEGER"`} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("schema missing %s: %s", want, s)
+		}
+	}
+	for _, bad := range []string{`"type":"object"`, `"type":"array"`, `"type":"string"`, `"type":"integer"`} {
+		if strings.Contains(s, bad) {
+			t.Fatalf("schema has non-enum type %s: %s", bad, s)
+		}
+	}
+}
+
+func webPointsMock(points string) *Client {
+	return client(func(r *http.Request) (*http.Response, error) {
+		quoted, err := json.Marshal(points)
+		if err != nil {
+			return nil, err
+		}
+		payload := `{"candidates":[{"content":{"parts":[{"text":` + string(quoted) + `}]}}]}`
+		return response(payload, "application/json", 200), nil
+	})
+}
+
+func TestSummarizeWebPointLimits(t *testing.T) {
+	cases := []struct {
+		name    string
+		sources []Evidence
+		points  string
+		wantErr bool
+	}{
+		{"minimal", webEvidence(), `{"points":[{"text":"ok","source":1,"quote":"Lịch đua"}]}`, false},
+		{"text under 300", []Evidence{{ID: 1, Title: "abcdefghij", Site: "Site", Excerpt: "abcdefghij"}}, `{"points":[{"text":"` + strings.Repeat("a", 299) + `","source":1,"quote":"abcdefghij"}]}`, false},
+		{"text over 300", []Evidence{{ID: 1, Title: "abcdefghij", Site: "Site", Excerpt: "abcdefghij"}}, `{"points":[{"text":"` + strings.Repeat("a", 300) + `","source":1,"quote":"abcdefghij"}]}`, true},
+		{"quote at 120", []Evidence{{ID: 1, Title: strings.Repeat("q", 120), Site: "Site", Excerpt: strings.Repeat("q", 120)}}, `{"points":[{"text":"ok","source":1,"quote":"` + strings.Repeat("q", 120) + `"}]}`, false},
+		{"quote over 120", []Evidence{{ID: 1, Title: strings.Repeat("q", 121), Site: "Site", Excerpt: strings.Repeat("q", 121)}}, `{"points":[{"text":"ok","source":1,"quote":"` + strings.Repeat("q", 121) + `"}]}`, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a := NewAI(webPointsMock(tc.points), "placeholder", "model", 1)
+			_, err := a.SummarizeWeb(context.Background(), "Tin mới", time.Now(), tc.sources)
+			if (err != nil) != tc.wantErr {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestReadPageClipsTo1500(t *testing.T) {
+	const page = "https://example.com/news"
+	long := strings.Repeat("a", 1600)
+	quoted, err := json.Marshal(long)
+	if err != nil {
+		t.Fatal(err)
+	}
+	urlJSON, err := json.Marshal(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	meta := fmt.Sprintf(`"urlContextMetadata":{"urlMetadata":[{"retrievedUrl":%s,"urlRetrievalStatus":"URL_RETRIEVAL_STATUS_SUCCESS"}]}`, urlJSON)
+	payload := `{"candidates":[{` + meta + `,"content":{"parts":[{"text":` + string(quoted) + `}]}}]}`
+	c := client(func(r *http.Request) (*http.Response, error) { return response(payload, "application/json", 200), nil })
+	a := NewAI(c, "placeholder", "model", 1)
+	got, err := a.ReadPage(context.Background(), "Tóm tắt", page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1500 {
+		t.Fatalf("ReadPage clip: got %d runes", len(got))
+	}
+}

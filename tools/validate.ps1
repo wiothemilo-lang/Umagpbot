@@ -10,7 +10,7 @@ $oldLocation = Get-Location
 $oldGOOS = $env:GOOS
 $oldGOARCH = $env:GOARCH
 $oldCGO = $env:CGO_ENABLED
-$temp = Join-Path $env:LOCALAPPDATA ('Temp\opencode\umagp-validate-' + [Guid]::NewGuid().ToString('N'))
+$temp = Join-Path ([IO.Path]::GetTempPath()) ('umagp-validate-' + [Guid]::NewGuid().ToString('N'))
 
 function Check-Exit([string]$Step) {
     if ($LASTEXITCODE -ne 0) { throw "$Step failed (exit $LASTEXITCODE)" }
@@ -21,16 +21,26 @@ function Invoke-Offline([string[]]$Arguments) {
     # credentials and live databases out of every validation command.
     Push-Location -LiteralPath $temp
     try {
-        & $windows @Arguments
-        Check-Exit 'Offline binary'
+        $output = @(& $windows @Arguments)
+        $exitCode = $LASTEXITCODE
     } finally {
         Pop-Location
     }
+    if ($exitCode -ne 0) {
+        $output | ForEach-Object { [Console]::Error.WriteLine($_) }
+        throw "Offline binary failed (exit $exitCode)"
+    }
+    return $output
 }
 
 try {
     Set-Location $root
     New-Item -ItemType Directory -Force dist, $temp | Out-Null
+    $originalFiles = @('user_data.json', 'seen_news.json')
+    $originalHashes = @{}
+    foreach ($file in $originalFiles) {
+        $originalHashes[$file] = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+    }
     if (!$Version) { $Version = (Get-Content -LiteralPath deploy/release.json -Raw | ConvertFrom-Json).version }
     if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid release version' }
     $windows = Join-Path $root 'dist/umagpbot-windows-amd64.exe'
@@ -43,9 +53,10 @@ try {
     & $Go vet ./...
     Check-Exit 'Go vet'
     $testOutput = & $Go test ./... -count=1 '-coverprofile=coverage.out'
-    Check-Exit 'Unit tests'
     $testOutput | Write-Output
+    Check-Exit 'Unit tests'
     $coverageOutput = & $Go tool cover '-func=coverage.out'
+    if ($LASTEXITCODE -ne 0) { $coverageOutput | Write-Output }
     Check-Exit 'Coverage summary'
     if ($Race) {
         $env:CGO_ENABLED = '1'
@@ -56,16 +67,16 @@ try {
     & $Go build -trimpath -buildvcs=false $ldflags -o $windows ./cmd/umagpbot
     Check-Exit 'Windows build'
     $compatibilityOutput = & $Go run ./tools/check-compatibility --binary dist/umagpbot-windows-amd64.exe --verify-history
-    Check-Exit 'Command compatibility'
     $compatibilityOutput | Write-Output
+    Check-Exit 'Command compatibility'
     $compatibility = $compatibilityOutput | ConvertFrom-Json
     Copy-Item user_data.json, seen_news.json $temp
     $database = Join-Path $temp 'migration.db'
     $snapshot = Join-Path $temp 'snapshot.db'
     Invoke-Offline @('--db', $database, '--import-legacy', $temp)
     $migrationOutput = & $Go run ./tools/verify-migration --source $temp --db $database
-    Check-Exit 'Imported fields'
     $migrationOutput | Write-Output
+    Check-Exit 'Imported fields'
     $migration = $migrationOutput | ConvertFrom-Json
     $checkOutput = Invoke-Offline @('--db', $database, '--check')
     $checkOutput | Write-Output
@@ -73,14 +84,17 @@ try {
     if ($offlineCheck.version -ne $Version -or $offlineCheck.commands -ne ($compatibility.original_commands_matched + $compatibility.new_commands) -or $offlineCheck.new_features -ne $compatibility.new_commands) { throw 'Unexpected registry or version' }
     Invoke-Offline @('--db', $database, '--backup', $snapshot)
     $snapshotOutput = & $Go run ./tools/verify-migration --source $temp --db $snapshot
-    Check-Exit 'Snapshot contents'
     $snapshotOutput | Write-Output
+    Check-Exit 'Snapshot contents'
     $snapshotCheck = $snapshotOutput | ConvertFrom-Json
     $env:GOOS = 'linux'
     & $Go build -trimpath -buildvcs=false $ldflags -o dist/umagpbot-linux-amd64 ./cmd/umagpbot
     Check-Exit 'Linux cross-build'
-    git diff --exit-code -- user_data.json seen_news.json
-    Check-Exit 'Original files unchanged'
+    foreach ($file in $originalFiles) {
+        if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $originalHashes[$file]) {
+            throw "${file} changed during validation"
+        }
+    }
     $hashes = Get-FileHash dist/umagpbot-windows-amd64.exe, dist/umagpbot-linux-amd64 -Algorithm SHA256
     $hashes | Format-Table -AutoSize
     $goVersion = & $Go version

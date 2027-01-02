@@ -5,8 +5,10 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"image/gif"
 	"image/png"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/wiothemilo-lang/Umagpbot/internal/domain"
@@ -205,6 +207,110 @@ func TestEncoderBuffersBounded(t *testing.T) {
 	}
 	if len(r.pngBuffers) != 2 {
 		t.Fatal("buffer pool exceeded worker budget")
+	}
+}
+
+func TestBackgroundIsNotShared(t *testing.T) {
+	r, _ := New(1)
+	dc := r.background(120, 90)
+	dc.SetHexColor("#000000")
+	dc.DrawRectangle(10, 10, 50, 50)
+	dc.Fill()
+	// Drawing on a handed-out background must not pollute the cache:
+	// a fresh background at the same size is the clean template again.
+	fresh := r.background(120, 90)
+	rr, gg, bb, _ := fresh.Image().At(20, 20).RGBA()
+	if rr>>8 == 0 && gg>>8 == 0 && bb>>8 == 0 {
+		t.Fatal("cached background canvas was mutated by caller")
+	}
+	// Two contexts from the same cache entry are independent canvases.
+	a, b := r.background(120, 90), r.background(120, 90)
+	a.SetHexColor("#000000")
+	a.DrawRectangle(0, 0, 30, 30)
+	a.Fill()
+	br, bg, _ := func() (uint32, uint32, uint32) { r1, g1, b1, _ := b.Image().At(10, 10).RGBA(); return r1, g1, b1 }()
+	if br>>8 == 0 && bg>>8 == 0 {
+		t.Fatal("background contexts alias the same canvas")
+	}
+	_ = bb
+}
+
+func TestGachaOutputIndependentOfHistory(t *testing.T) {
+	ctx := context.Background()
+	raw := portrait()
+	renderOnce := func(r *Renderer, name string, stars int, withImg bool) []byte {
+		var imgs map[string][]byte
+		if withImg {
+			imgs = map[string][]byte{name: raw}
+		}
+		out, err := r.Gacha(ctx, []domain.Pull{{Name: name, Stars: stars}}, imgs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	r1, _ := New(2)
+	_ = renderOnce(r1, "Gold Ship", 3, true)
+	second := renderOnce(r1, "Silver Lady", 1, false)
+	r2, _ := New(2)
+	fresh := renderOnce(r2, "Silver Lady", 1, false)
+	if !bytes.Equal(second, fresh) {
+		t.Fatal("Gacha output depends on renderer history")
+	}
+}
+
+func TestGuessWideNameStaysInFrame(t *testing.T) {
+	r, _ := New(1)
+	// 29 fullwidth runes at size 20 far exceed the 380px label budget.
+	name := strings.Repeat("Ｗ", 29)
+	_, clear, err := r.Guess(context.Background(), portrait(), name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := png.Decode(bytes.NewReader(clear))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Label row is y~400-445; ink (dark #2e3644) must not touch the side
+	// margins, which would mean the text ran off the canvas.
+	inkAtEdge := false
+	for y := 400; y < 450 && !inkAtEdge; y++ {
+		for x := 0; x < 404; x++ {
+			rr, gg, _, _ := img.At(x, y).RGBA()
+			if x < 8 || x > 395 {
+				if rr>>8 < 100 && gg>>8 < 120 {
+					inkAtEdge = true
+					break
+				}
+			}
+		}
+	}
+	if inkAtEdge {
+		t.Fatal("guess name label overflowed the canvas width")
+	}
+}
+
+func TestDecodeGIFAndEmpty(t *testing.T) {
+	var buf bytes.Buffer
+	g := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	for i := 0; i < len(g.Pix); i += 4 {
+		copy(g.Pix[i:i+4], []byte{200, 30, 30, 255})
+	}
+	if err := gif.Encode(&buf, g, nil); err != nil {
+		t.Fatal(err)
+	}
+	img, err := decode(buf.Bytes())
+	if err != nil {
+		t.Fatalf("GIF portrait rejected: %v", err)
+	}
+	if img.Bounds().Dx() != 4 {
+		t.Fatal("GIF size:", img.Bounds())
+	}
+	if _, err := decode(nil); err == nil {
+		t.Fatal("empty image accepted")
+	}
+	if _, err := decode([]byte{}); err == nil {
+		t.Fatal("empty image accepted")
 	}
 }
 

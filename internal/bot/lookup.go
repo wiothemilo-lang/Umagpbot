@@ -68,7 +68,7 @@ func (b *Bot) lookup(r *Request, name string) error {
 		}
 		articles, e := b.Crawler.Fetch(r.Ctx, disabled, false, true)
 		if e != nil {
-			return err
+			return e
 		}
 		for _, a := range articles {
 			if eventText(a.Title + " " + a.Body) {
@@ -84,7 +84,10 @@ func (b *Bot) lookup(r *Request, name string) error {
 		return err
 	}
 	if name == "uma-translate" {
-		text := r.String("van_ban", "")
+		text := strings.TrimSpace(r.String("van_ban", ""))
+		if text == "" {
+			return errors.New("hãy nhập văn bản cần dịch")
+		}
 		translated, err := b.AI.Translate(r.Ctx, text, "auto", "vi")
 		if err != nil {
 			translated += "\n\n⚠️ " + err.Error()

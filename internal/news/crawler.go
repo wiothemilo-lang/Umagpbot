@@ -149,6 +149,9 @@ func article(src Source, title, body, link string, published time.Time) domain.A
 	return a
 }
 func resolve(base, ref string) string {
+	if strings.TrimSpace(ref) == "" {
+		return ""
+	}
 	b, e := url.Parse(base)
 	if e != nil {
 		return ""
@@ -158,6 +161,156 @@ func resolve(base, ref string) string {
 		return ""
 	}
 	return b.ResolveReference(r).String()
+}
+
+// parseDate prefers gofeed's parsed instant, but corrects two systematic
+// gofeed deviations and fills formats it cannot parse:
+//   - Named zones (JST, PST, ...), including parenthesized ones like "(JST)",
+//     are parsed as UTC, shifting the instant by hours; reinterpret the wall
+//     clock in that zone. A numeric offset already pins the instant, so never
+//     reinterpret it when one is present.
+//   - A trailing "(JST)"-style zone name after a numeric offset is dropped by
+//     gofeed; strip it and retry.
+//   - Formats gofeed rejects ("Dec 29, 2026 9:00 AM", "2026/12/29 09:00:00")
+//     get a small explicit fallback set. English-oriented layouts only; the
+//     offset-less ones are treated as UTC like gofeed does.
+var (
+	trailingZoneName   = regexp.MustCompile(`\s*\([^)]*\)\s*$`)
+	numericZoneOffsets = []*regexp.Regexp{
+		regexp.MustCompile(`[+-]\d{4}`),
+		regexp.MustCompile(`[+-]\d{2}:\d{2}`),
+		regexp.MustCompile(`(?:^|\s)[+-]\d{2}(?:\s|\(|$)`),
+	}
+	zoneAbbreviations = []string{"JST", "KST", "UTC", "GMT", "UT", "EST", "EDT", "CST", "CDT", "MST", "MDT", "PST", "PDT", "AKST", "AKDT", "HST"}
+)
+
+func hasNumericOffset(s string) bool {
+	for _, re := range numericZoneOffsets {
+		if re.MatchString(s) {
+			return true
+		}
+	}
+	return false
+}
+
+func parseDate(raw string, parsed *time.Time) time.Time {
+	if parsed != nil {
+		if !hasNumericOffset(raw) {
+			if loc := zoneLocation(zoneAbbrev(raw)); loc != nil {
+				// Parsed stores the wall clock as UTC; move it to the zone.
+				return time.Date(parsed.Year(), parsed.Month(), parsed.Day(), parsed.Hour(), parsed.Minute(), parsed.Second(), parsed.Nanosecond(), loc)
+			}
+		}
+		return *parsed
+	}
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return time.Time{}
+	}
+	stripped := trailingZoneName.ReplaceAllString(s, "")
+	z := ""
+	if !hasNumericOffset(s) {
+		z = zoneAbbrev(s)
+	}
+	for _, layout := range []string{
+		time.RFC1123Z, time.RFC1123,
+		"Mon, 02 Jan 2006 15:04:05 -0700",
+		"02 Jan 2006 15:04:05 -0700",
+		"Mon, 2 Jan 2006 15:04:05 -0700",
+		"02 Jan 2006 15:04 -0700",
+		"Mon, 02 Jan 2006 15:04:05",
+		"Mon, 2 Jan 2006 15:04:05",
+		"02 Jan 2006 15:04:05",
+		"02 Jan 2006 15:04",
+		"Jan 2, 2006 3:04 PM",
+		"Jan 02, 2006 03:04 PM",
+		"Jan 2, 2006 15:04:05",
+		"January 2, 2006 3:04 PM",
+		"2006/01/02 15:04:05",
+		"2006/01/02 15:04",
+		"2006/01/02",
+		"2006-01-02 3:04 PM",
+	} {
+		for _, cand := range []string{s, stripped} {
+			if t, err := time.Parse(layout, cand); err == nil {
+				if z != "" {
+					if loc := zoneLocation(z); loc != nil {
+						return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), loc)
+					}
+				}
+				return t
+			}
+		}
+	}
+	return time.Time{}
+}
+
+func zoneAbbrevSuffix(s string) string {
+	s = strings.TrimSpace(s)
+	for _, z := range zoneAbbreviations {
+		if strings.HasSuffix(s, " "+z) {
+			return z
+		}
+	}
+	return ""
+}
+
+func parenZoneAbbrev(s string) string {
+	s = strings.TrimSpace(s)
+	if !strings.HasSuffix(s, ")") {
+		return ""
+	}
+	open := strings.LastIndexByte(s, '(')
+	if open < 0 {
+		return ""
+	}
+	inner := strings.TrimSpace(s[open+1 : len(s)-1])
+	for _, z := range zoneAbbreviations {
+		if inner == z {
+			return z
+		}
+	}
+	return ""
+}
+
+func zoneAbbrev(s string) string {
+	if z := zoneAbbrevSuffix(s); z != "" {
+		return z
+	}
+	return parenZoneAbbrev(s)
+}
+
+func zoneLocation(abbr string) *time.Location {
+	switch abbr {
+	case "JST":
+		return time.FixedZone("JST", 9*60*60)
+	case "KST":
+		return time.FixedZone("KST", 9*60*60)
+	case "EST":
+		return time.FixedZone("EST", -5*60*60)
+	case "EDT":
+		return time.FixedZone("EDT", -4*60*60)
+	case "CST":
+		return time.FixedZone("CST", -6*60*60)
+	case "CDT":
+		return time.FixedZone("CDT", -5*60*60)
+	case "MST":
+		return time.FixedZone("MST", -7*60*60)
+	case "MDT":
+		return time.FixedZone("MDT", -6*60*60)
+	case "PST":
+		return time.FixedZone("PST", -8*60*60)
+	case "PDT":
+		return time.FixedZone("PDT", -7*60*60)
+	case "AKST":
+		return time.FixedZone("AKST", -9*60*60)
+	case "AKDT":
+		return time.FixedZone("AKDT", -8*60*60)
+	case "HST":
+		return time.FixedZone("HST", -10*60*60)
+	default:
+		return nil // UTC/GMT/UT: gofeed is already correct
+	}
 }
 func junk(s string) bool {
 	if len([]rune(s)) < 8 {
@@ -178,6 +331,7 @@ func ParseFeed(raw []byte, src Source) ([]domain.Article, error) {
 		return nil, fmt.Errorf("RSS không hợp lệ")
 	}
 	items := []domain.Article{}
+	seenIDs := map[string]bool{}
 	for _, entry := range feed.Items {
 		if len(items) >= 15 {
 			break
@@ -187,7 +341,12 @@ func ParseFeed(raw []byte, src Source) ([]domain.Article, error) {
 		if junk(title) || link == "" || strings.HasPrefix(title, "RT by ") {
 			continue
 		}
-		body := Clean(entry.Description)
+		// Atom/JSON Feed carry the long text in Content, not Description.
+		bodySrc := entry.Description
+		if len([]rune(Clean(bodySrc))) < 40 && len([]rune(Clean(entry.Content))) > len([]rune(Clean(bodySrc))) {
+			bodySrc = entry.Content
+		}
+		body := Clean(bodySrc)
 		if body == title {
 			body = ""
 		}
@@ -201,11 +360,9 @@ func ParseFeed(raw []byte, src Source) ([]domain.Article, error) {
 				continue
 			}
 		}
-		published := time.Time{}
-		if entry.PublishedParsed != nil {
-			published = *entry.PublishedParsed
-		} else if entry.UpdatedParsed != nil {
-			published = *entry.UpdatedParsed
+		published := parseDate(entry.Published, entry.PublishedParsed)
+		if published.IsZero() {
+			published = parseDate(entry.Updated, entry.UpdatedParsed)
 		}
 		if src.Kind == "x" {
 			link = normalizeX(link)
@@ -214,23 +371,54 @@ func ParseFeed(raw []byte, src Source) ([]domain.Article, error) {
 		if src.Kind == "web_official" {
 			a.ID = ID(Normalize(title))
 		}
-		if entry.Image != nil {
+		if entry.Image != nil && !remote.BadImage(entry.Image.URL) {
 			a.Image = entry.Image.URL
 		}
 		if a.Image == "" {
+			for _, enc := range entry.Enclosures {
+				if strings.HasPrefix(strings.ToLower(enc.Type), "image/") && !remote.BadImage(enc.URL) {
+					a.Image = enc.URL
+					break
+				}
+			}
+		}
+		// media:thumbnail is deliberately preferred; only fall back to
+		// media:content when it declares an image (a video URL as the
+		// embed image breaks Discord and overrides the real thumbnail).
+		if a.Image == "" {
 			for _, key := range []string{"thumbnail", "content"} {
 				for _, ext := range entry.Extensions["media"][key] {
-					if image := ext.Attrs["url"]; image != "" && !remote.BadImage(image) {
-						a.Image = image
-						break
+					image := ext.Attrs["url"]
+					if image == "" || remote.BadImage(image) {
+						continue
 					}
+					if key == "content" {
+						if t := strings.ToLower(ext.Attrs["type"]); t != "" && !strings.HasPrefix(t, "image/") {
+							continue
+						}
+					}
+					a.Image = image
+					break
+				}
+				if a.Image != "" {
+					break
 				}
 			}
 		}
 		if a.Image == "" {
-			doc, e := goquery.NewDocumentFromReader(strings.NewReader(entry.Description))
+			doc, e := goquery.NewDocumentFromReader(strings.NewReader(entry.Description + entry.Content))
 			if e == nil {
-				a.Image, _ = doc.Find("img").First().Attr("src")
+				doc.Find("img").EachWithBreak(func(_ int, s *goquery.Selection) bool {
+					srcAttr, _ := s.Attr("src")
+					if srcAttr == "" {
+						srcAttr, _ = s.Attr("data-src")
+					}
+					if srcAttr != "" && !remote.BadImage(srcAttr) {
+						a.Image = srcAttr
+						return false
+					}
+					return true
+				})
 			}
 		}
 		if src.Kind == "youtube" {
@@ -243,6 +431,10 @@ func ParseFeed(raw []byte, src Source) ([]domain.Article, error) {
 			a.ID = ID("yt:" + id)
 			a.Video = link
 		}
+		if seenIDs[a.ID] {
+			continue
+		}
+		seenIDs[a.ID] = true
 		items = append(items, a)
 	}
 	return items, nil
@@ -272,9 +464,27 @@ func (c *Crawler) youtube(ctx context.Context, src Source) ([]domain.Article, er
 	return c.rss(ctx, src, "https://www.youtube.com/feeds/videos.xml?channel_id="+url.QueryEscape(id))
 }
 
-var xHost = regexp.MustCompile(`https?://(?:xcancel\.com|nitter\.[^/]+|twitter\.com)`)
-
-func normalizeX(s string) string { return xHost.ReplaceAllString(s, "https://x.com") }
+// normalizeX rewrites known mirror hosts to x.com. A plain regexp would
+// also match lookalike hosts (nitter.net.evil.com, twitter.com.evil.com);
+// RE2 has no lookahead, so check the host boundary manually.
+func normalizeX(s string) string {
+	u, err := url.Parse(s)
+	if err != nil {
+		return s
+	}
+	host := strings.ToLower(u.Hostname())
+	// Hostname() is the full registrable host + subdomains: require the
+	// mirror to be exactly nitter.<tld> with no further labels, so
+	// nitter.net.evil.com does not pass as a nitter mirror.
+	labels := strings.Split(host, ".")
+	isNitter := len(labels) == 2 && labels[0] == "nitter"
+	if host == "xcancel.com" || host == "twitter.com" || isNitter {
+		u.Scheme = "https"
+		u.Host = "x.com"
+		return u.String()
+	}
+	return s
+}
 func (c *Crawler) x(ctx context.Context, src Source) ([]domain.Article, error) {
 	urls := []string{}
 	if src.URL != "" && !strings.Contains(src.URL, "x.com/") {
@@ -326,6 +536,9 @@ func ParseWeb(raw []byte, src Source) ([]domain.Article, error) {
 	}
 	out := []domain.Article{}
 	seen := map[string]bool{}
+	// One timestamp for the whole page: per-item time.Now() makes items from
+	// the same fetch sort by sub-millisecond call order instead of page order.
+	fetchedAt := time.Now().UTC()
 	if src.Kind == "web_official" {
 		doc.Find("a[href]").EachWithBreak(func(_ int, s *goquery.Selection) bool {
 			href, _ := s.Attr("href")
@@ -333,14 +546,22 @@ func ParseWeb(raw []byte, src Source) ([]domain.Article, error) {
 				return true
 			}
 			link := resolve(src.URL, href)
+			if link == "" {
+				return true // javascript:, mailto:, malformed hrefs
+			}
 			title := Clean(s.Text())
 			if len([]rune(title)) < 12 || seen[link] {
 				return true
 			}
 			seen[link] = true
-			a := article(src, title, "", link, time.Now().UTC())
-			if image, ok := s.Find("img").First().Attr("src"); ok {
-				a.Image = resolve(src.URL, image)
+			a := article(src, title, "", link, fetchedAt)
+			img := s.Find("img").First()
+			image, _ := img.Attr("src")
+			if strings.TrimSpace(image) == "" {
+				image, _ = img.Attr("data-src")
+			}
+			if resolved := resolve(src.URL, image); resolved != "" && !remote.BadImage(resolved) {
+				a.Image = resolved
 			}
 			out = append(out, a)
 			return len(out) < 8
@@ -380,13 +601,19 @@ func ParseWeb(raw []byte, src Source) ([]domain.Article, error) {
 				return true
 			}
 			link := src.URL
-			if anchor, ok := s.Attr("id"); ok {
+			if anchor, ok := s.Attr("id"); ok && anchor != "" {
 				link += "#" + anchor
 			}
-			a := article(src, title, strings.Join(body, " "), link, time.Now().UTC())
+			a := article(src, title, strings.Join(body, " "), link, fetchedAt)
 			if image != "" {
-				a.Image = resolve(src.URL, image)
+				if resolved := resolve(src.URL, image); resolved != "" && !remote.BadImage(resolved) {
+					a.Image = resolved
+				}
 			}
+			if seen[a.ID] {
+				return true
+			}
+			seen[a.ID] = true
 			out = append(out, a)
 			return len(out) < 6
 		})
@@ -428,7 +655,9 @@ func (c *Crawler) Enrich(ctx context.Context, a domain.Article) domain.Article {
 			}
 		}
 	}
-	if a.Type == "youtube" || a.Type == "web_game8" || (a.Image != "" && len(a.Body) > 150) {
+	// Lengths are rune counts: byte length would treat 76 Vietnamese
+	// characters as a "long" body and never enrich it.
+	if a.Type == "youtube" || a.Type == "web_game8" || (a.Image != "" && len([]rune(a.Body)) > 150) || a.URL == "" {
 		return a
 	}
 	raw, _, err := c.Client.Get(ctx, a.URL, 4<<20)
@@ -440,13 +669,21 @@ func (c *Crawler) Enrich(ctx context.Context, a domain.Article) domain.Article {
 		return a
 	}
 	if a.Image == "" {
+		// EachWithBreak's callback returns whether to CONTINUE, not stop:
+		// stop only once a usable image is found (BadImage("") is true, so
+		// an empty content must keep scanning). Assigning an empty/bad
+		// candidate and breaking would lose the real og:image.
 		doc.Find(`meta[property="og:image"],meta[name="twitter:image"],meta[property="twitter:image"]`).EachWithBreak(func(_ int, s *goquery.Selection) bool {
-			a.Image, _ = s.Attr("content")
-			a.Image = resolve(a.URL, a.Image)
-			return remote.BadImage(a.Image)
+			content, _ := s.Attr("content")
+			resolved := resolve(a.URL, content)
+			if resolved != "" && !remote.BadImage(resolved) {
+				a.Image = resolved
+				return false
+			}
+			return true
 		})
 	}
-	if len(a.Body) < 150 {
+	if len([]rune(a.Body)) < 150 {
 		var paragraphs []string
 		doc.Find("p").EachWithBreak(func(_ int, s *goquery.Selection) bool {
 			if text := Clean(s.Text()); len([]rune(text)) > 45 {
@@ -454,7 +691,9 @@ func (c *Crawler) Enrich(ctx context.Context, a domain.Article) domain.Article {
 			}
 			return len(paragraphs) < 3
 		})
-		a.Body = domain.Clip(strings.Join(paragraphs, " "), 850)
+		if joined := strings.Join(paragraphs, " "); len([]rune(joined)) > len([]rune(a.Body)) {
+			a.Body = domain.Clip(joined, 850)
+		}
 	}
 	return a
 }

@@ -219,3 +219,15 @@ này; ảnh tổng hợp và số đo bố cục giữ kết quả lần kiểm 
   tương tác mỗi độ rộng. Luồng bàn phím, chọn đội, nhận lời, chuyển tuần và mở
   nguồn trong bản xem trước đều đạt. Không phát hiện tràn ngang, lỗi console
   hoặc yêu cầu mạng. Kết quả trên ứng dụng Discord cần kiểm tra riêng.
+
+## Kiểm tra v2.2.1 ngày 02/01/2027
+
+- `tools/validate.ps1 -Version 2.2.1 -Race`: module, `go vet`, toàn bộ unit test
+  và race detector đều đạt; coverage 68.5%. Hợp đồng 40 lệnh gốc và 48 lệnh bổ
+  sung khớp, migration/snapshot giữ nguyên dữ liệu và `--check` báo `version=2.2.1`.
+  Báo cáo chi tiết ở [validation-results.json](validation-results.json).
+- Bổ sung kiểm thử hồi quy cho vòng đời phiên và payout, trích dẫn web, sao lưu
+  và khôi phục SQLite, nhập dữ liệu, ngày/nguồn tin, làm sạch và chống trùng nội
+  dung, giới hạn render, cắt chuỗi theo grapheme, chặn IP nội bộ/đặc biệt,
+  giới hạn AI, cấu hình và công cụ kiểm tra. Các bài test chạy trong môi trường
+  tạm, không gọi Discord/Gemini và không sửa dữ liệu thật.

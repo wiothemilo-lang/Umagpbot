@@ -10,7 +10,7 @@
 Bot Discord cộng đồng Umamusume, viết bằng Go với SQLite: **88 lệnh** gồm 40
 lệnh gốc và 48 lệnh bổ sung, 7 nguồn tin, Gemini, tra cứu web và giải đua tuần.
 
-**v2.2.0 · Bắt đầu trong Discord**
+**v2.2.1 · Bắt đầu trong Discord**
 
 Trong ô nhắn tin, gõ `/` rồi chọn lệnh của UmaGP. Chọn từng ô tham số, điền
 nội dung và nhấn **Enter**. Hai lệnh tra cứu dưới đây chỉ trả kết quả cho bạn.

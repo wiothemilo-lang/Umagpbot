@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"strings"
 	"sync"
@@ -30,6 +31,53 @@ func TestURLGuardAndSize(t *testing.T) {
 	c := client(func(r *http.Request) (*http.Response, error) { return response("123456", "text/plain", 200), nil })
 	if _, _, err := c.Get(context.Background(), "https://example.com/x", 5); err == nil {
 		t.Fatal("unbounded response")
+	}
+}
+
+func TestPublicIPBlocklist(t *testing.T) {
+	blocked := []string{
+		"http://100.64.0.0/",
+		"http://100.127.255.255/",
+		"http://192.0.2.0/",
+		"http://198.18.0.0/",
+		"http://198.19.255.255/",
+		"http://198.51.100.0/",
+		"http://203.0.113.255/",
+		"http://0.1.2.3/",
+		"http://240.0.0.0/",
+		"http://255.255.255.255/",
+		"http://[100::1]/",
+		"http://[2001:2::1]/",
+		"http://[2001:db8::1]/",
+		"http://[3fff:0fff:ffff:ffff:ffff:ffff:ffff:ffff]/",
+		"http://[fec0::1]/",
+		"http://[::ffff:127.0.0.1]/",
+		"http://[::ffff:100.64.0.1]/",
+	}
+	for _, u := range blocked {
+		if err := ValidateURL(u); err == nil {
+			t.Errorf("ValidateURL(%q) allowed non-public address", u)
+		}
+	}
+	allowed := []string{
+		"https://8.8.8.8/",
+		"https://100.63.255.255/",
+		"https://100.128.0.0/",
+		"https://192.0.3.1/",
+		"https://198.20.0.1/",
+		"https://203.0.114.1/",
+		"https://[2001:3::1]/",
+		"https://[2001:db9::1]/",
+		"https://[3fff:1000::1]/",
+		"https://[2606:4700:4700::1111]/",
+	}
+	for _, u := range allowed {
+		if err := ValidateURL(u); err != nil {
+			t.Errorf("ValidateURL(%q) rejected public address: %v", u, err)
+		}
+	}
+	if publicIP(nil) || publicIP([]byte{1, 2, 3}) {
+		t.Fatal("invalid IP must not be public")
 	}
 }
 
@@ -123,5 +171,40 @@ func TestBirthdaysAndImageExtraction(t *testing.T) {
 	}
 	if image := ImageURL(map[string]any{"url": "https://example.com/character/1", "image": "/images/uma.png"}); image != "https://umapyoi.net/images/uma.png" {
 		t.Fatal(image)
+	}
+}
+
+func TestDoWithMaxInt64Limit(t *testing.T) {
+	c := client(func(r *http.Request) (*http.Response, error) { return response("hello world", "text/plain", 200), nil })
+	data, ct, err := c.Do(context.Background(), "GET", "https://example.com/", nil, nil, math.MaxInt64)
+	if err != nil || string(data) != "hello world" || ct != "text/plain" {
+		t.Fatal(data, ct, err)
+	}
+	if _, _, err := c.Do(context.Background(), "GET", "https://example.com/", nil, nil, -1); err == nil {
+		t.Fatal("negative limit accepted")
+	}
+}
+
+func TestHTTPErrorDelay(t *testing.T) {
+	cases := []struct {
+		retryAfter string
+		attempt    int
+		want       time.Duration
+	}{
+		{"2", 0, 2 * time.Second},
+		{"240", 0, 30 * time.Second},
+		{"", 0, 1500 * time.Millisecond},
+		{"", 1, 3000 * time.Millisecond},
+	}
+	for _, tc := range cases {
+		e := &HTTPError{Status: 503, RetryAfter: tc.retryAfter}
+		if got := e.Delay(tc.attempt); got != tc.want {
+			t.Fatalf("RetryAfter %q attempt %d: got %v want %v", tc.retryAfter, tc.attempt, got, tc.want)
+		}
+	}
+	future := time.Now().Add(time.Hour)
+	e := &HTTPError{Status: 503, RetryAfter: future.Format(http.TimeFormat)}
+	if got := e.Delay(0); got != 30*time.Second {
+		t.Fatal(got)
 	}
 }

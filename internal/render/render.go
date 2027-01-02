@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	_ "image/gif"
 	_ "image/jpeg"
 	"image/png"
 	"math"
@@ -152,6 +153,9 @@ func (r *Renderer) gradient(w, h int) *image.RGBA {
 	return img
 }
 func decode(raw []byte) (image.Image, error) {
+	if len(raw) == 0 {
+		return nil, errors.New("ảnh rỗng")
+	}
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(raw))
 	if err != nil {
 		return nil, err
@@ -163,7 +167,13 @@ func decode(raw []byte) (image.Image, error) {
 	return img, err
 }
 func fit(img image.Image, w, h int) *image.RGBA {
+	if w <= 0 || h <= 0 {
+		return image.NewRGBA(image.Rect(0, 0, 1, 1))
+	}
 	b := img.Bounds()
+	if b.Dx() <= 0 || b.Dy() <= 0 {
+		return image.NewRGBA(image.Rect(0, 0, w, h))
+	}
 	scale := math.Max(float64(w)/float64(b.Dx()), float64(h)/float64(b.Dy()))
 	cropW, cropH := int(float64(w)/scale), int(float64(h)/scale)
 	x := b.Min.X + (b.Dx()-cropW)/2
@@ -204,12 +214,22 @@ func rect(dc *gg.Context, x, y, w, h, rad float64, c string) {
 	dc.DrawRoundedRectangle(x, y, w, h, rad)
 	dc.Fill()
 }
+func cloneRGBA(src *image.RGBA) *image.RGBA {
+	dst := image.NewRGBA(src.Bounds())
+	copy(dst.Pix, src.Pix)
+	return dst
+}
+
 func (r *Renderer) background(w, h int) *gg.Context {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	key := image.Pt(w, h)
 	if img := r.backgrounds[key]; img != nil {
-		return gg.NewContextForImage(img)
+		// Never hand out the cached canvas: callers draw onto it, which
+		// would pollute every later render at this size (cards inherit
+		// ghost pixels wherever the new image does not overpaint, and
+		// output depends on render history instead of inputs).
+		return gg.NewContextForImage(cloneRGBA(img))
 	}
 	dc := gg.NewContext(w, h)
 	dc.SetHexColor("#edf6ff")
@@ -223,7 +243,7 @@ func (r *Renderer) background(w, h int) *gg.Context {
 	rect(dc, 0, 0, float64(w), 62, 0, "#60cc3e")
 	img := dc.Image().(*image.RGBA)
 	if len(r.backgrounds) < 4 {
-		r.backgrounds[key] = img
+		r.backgrounds[key] = cloneRGBA(img)
 	}
 	return gg.NewContextForImage(img)
 }
@@ -255,8 +275,9 @@ func (r *Renderer) card(dc *gg.Context, p domain.Pull, raw []byte, x, y float64,
 		r.text(dc, initials, 32, x+float64(w)/2, y+float64(ph)/2, "#5f6c7d")
 	}
 	r.label(dc, domain.Clip(p.Name, 45), 14, x+float64(w)/2, y+float64(h)-19, "#443834", float64(w-18))
-	for i := 0; i < p.Stars; i++ {
-		cx := x + float64(w)/2 + float64(i)*24 - float64(p.Stars-1)*12
+	stars := max(0, min(p.Stars, 10))
+	for i := 0; i < stars; i++ {
+		cx := x + float64(w)/2 + float64(i)*24 - float64(stars-1)*12
 		cy := y + float64(ph) + 8
 		dc.SetHexColor("#ffe040")
 		dc.NewSubPath()
@@ -372,7 +393,7 @@ func (r *Renderer) Guess(ctx context.Context, raw []byte, name string) (blur, cl
 	full.SetHexColor("#f5faff")
 	full.Clear()
 	full.DrawImage(portrait, 12, 12)
-	r.text(full, domain.Clip(name, 29), 20, 202, 420, "#2e3644")
+	r.label(full, domain.Clip(name, 29), 20, 202, 420, "#2e3644", 380)
 	clear, err = r.encode(full.Image())
 	if err != nil {
 		return

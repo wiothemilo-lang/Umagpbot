@@ -157,6 +157,9 @@ func (g *Service) Work(ctx context.Context, key, id string) (p domain.Profile, r
 		}
 		return t.SaveUser(id, p)
 	})
+	if err != nil {
+		reward = 0
+	}
 	return
 }
 func (g *Service) Buy(ctx context.Context, key, id, itemID string) error {
@@ -213,6 +216,9 @@ func (g *Service) Claim(ctx context.Context, key, id, questID string) (reward in
 		}
 		return t.SaveUser(id, p)
 	})
+	if err != nil {
+		reward = 0
+	}
 	return
 }
 func (g *Service) Favorite(ctx context.Context, key, id, name string, wish bool, pool []string) (added bool, err error) {
